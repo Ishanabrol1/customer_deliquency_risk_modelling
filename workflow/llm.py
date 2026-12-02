@@ -1,8 +1,13 @@
 """LLM call wrapper supporting Anthropic, OpenAI, local Ollama, and dry-run mode."""
 import json
+import logging
 import os
+import time
+import urllib.error
 import urllib.request
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional
+
+logger = logging.getLogger("aurelia.llm")
 
 DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-5"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
@@ -136,9 +141,39 @@ def _call_ollama(system: str, user: str) -> str:
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=120) as resp:
+    is_loopback = any(h in base for h in ("127.0.0.1", "localhost", "[::1]"))
+    opener = (
+        urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        if is_loopback
+        else urllib.request.build_opener()
+    )
+    with opener.open(req, timeout=120) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     return data.get("message", {}).get("content", "")
+
+
+def _with_retry(fn: Callable[[], str], max_retries: int = 2) -> str:
+    last_exc: Optional[Exception] = None
+    for attempt in range(max_retries + 1):
+        try:
+            return fn()
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if exc.code not in (429, 500, 502, 503, 504) or attempt == max_retries:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+            last_exc = exc
+            if attempt == max_retries:
+                raise
+        except Exception as exc:
+            status = getattr(exc, "status_code", None)
+            last_exc = exc
+            if status not in (429, 500, 502, 503, 504) or attempt == max_retries:
+                raise
+        delay = 0.5 * (2**attempt)
+        logger.warning("Transient LLM error (%s); retrying in %.1fs", last_exc, delay)
+        time.sleep(delay)
+    raise last_exc  # pragma: no cover
 
 
 def complete(
@@ -153,11 +188,11 @@ def complete(
 
     provider = detect_provider()
     if provider == "anthropic":
-        return _call_anthropic(system, user)
+        return _with_retry(lambda: _call_anthropic(system, user))
     if provider == "openai":
-        return _call_openai(system, user)
+        return _with_retry(lambda: _call_openai(system, user))
     if provider == "ollama":
-        return _call_ollama(system, user)
+        return _with_retry(lambda: _call_ollama(system, user))
 
     raise RuntimeError(
         "No valid LLM provider configured. Set ANTHROPIC_API_KEY, OPENAI_API_KEY, "

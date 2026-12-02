@@ -1,20 +1,20 @@
 # Aurelia Commerce AI — Content Workflow & Automated Brand QA Studio
 
-A deployable full-stack AI content pipeline and interactive glassmorphic web dashboard that transforms structured product specifications into compliant marketing deliverables (descriptions, social captions, ad concepts, and photography prompts) validated by an automated **8-point quality assurance engine**.
+> **Repository Note**: Hosted under `Ishanabrol1/customer_deliquency_risk_modelling`; the application and API service are branded **Aurelia Commerce AI** (brand rules targeting *Aurelia Atelier*).
+
+A deployable full-stack AI content pipeline and interactive glassmorphic web dashboard that transforms structured product specifications into compliant marketing deliverables (descriptions, social captions, ad concepts, and photography prompts) validated by an automated **8-point quality assurance engine**, backed by SQLite persistence, customer AI assistance (`Ctrl+I`), an enquiry chatbot, and a modular Plugins Hub.
 
 ---
 
 ## 🌟 Highlights
 
-- **Full-Stack Web App & API (`server.py`)**: FastAPI + Uvicorn server serving the interactive dashboard (`index.html`, `style.css`, `app.js`) and REST endpoints (`/api/health`, `/api/products`, `/api/generate`, `/api/check`, `/api/rules`).
-- **Standalone Static Support**: Opens cleanly via `file://` or static hosts too, powered by a matching client-side 8-point QA evaluator.
-- **Multi-Provider LLM Pipeline (`workflow/llm.py`)**: Supports **Anthropic** (`claude-sonnet-4-5`), **OpenAI** (`gpt-4o-mini` + `gpt-image-1`), **local Ollama** (`OLLAMA_BASE_URL`), or deterministic fact-grounded **`--dry-run`** mode with zero API keys required.
+- **Full-Stack Web App & API (`server.py`)**: FastAPI + Uvicorn server serving the interactive dashboard (`index.html`, `style.css`, `app.js`) and REST endpoints (`/api/health`, `/api/products`, `/api/generate`, `/api/check`, `/api/chat`, `/api/ai-assist`, `/api/plugins`, `/api/audit`, `/api/rules`).
+- **Persistent SQLite Storage (`workflow/storage.py`)**: Stores products, generated copy/QA history, plugin states, and an inspectable audit trail in `data/aurelia.db` (with automatic `:memory:` fallback on read-only serverless hosts).
+- **Security Hardening (`workflow/security.py`)**: Per-IP sliding-window rate limiting (`RATE_LIMIT_PER_MIN`), SSRF protection on outbound webhook alerts (`validate_webhook_url` blocking localhost/private/metadata IPs), optional `ADMIN_API_KEY` guard (`X-API-Key`), configurable `CORS_ORIGINS`, and HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`).
+- **Ctrl+I Customer AI Assistant & Enquiry Bot (`workflow/assistant.py`)**: Command-palette assistant (`Ctrl+I`) plus customer enquiry chat and material search/filter controls.
+- **Modular Plugins Hub (`workflow/plugins.py`)**: Toggleable extensions for Schema.org JSON-LD SEO, Shopify bulk CSV export, Flesch readability audit, local Ollama probing, and compliance webhook alerts.
+- **Multi-Provider LLM Pipeline (`workflow/llm.py`)**: Supports **Anthropic** (`claude-sonnet-4-5`), **OpenAI** (`gpt-4o-mini` + `gpt-image-1`), **local Ollama** (`OLLAMA_BASE_URL`), or deterministic fact-grounded **`--dry-run`** mode with exponential-backoff retry on transient failures and structured latency logging.
 - **8-Point Automated QA Matrix (`workflow/quality_check.py`)**: Real-time verification of JSON structure, description word limits, caption limits, banned hype phrases, trademark watchlists, material accuracy, factual number consistency, and image-prompt text restrictions.
-- **Interactive Dashboard Features**:
-  - Live KPI metrics (`Total Products`, `Pass Rate`, `Quality Checks`, `Compliance Status`)
-  - Product selector tabs, **Add Product** modal, and **Regenerate & Check** action
-  - **Live Compliance Sandbox** with per-product fact checking
-  - **1-Click Export QA Report (JSON)** and dark/light theme switcher
 
 ---
 
@@ -49,10 +49,13 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Run Automated Tests
+### 2. Run Linting & Automated Tests
 ```bash
+ruff check .
 pytest -v
 ```
+
+*(GitHub Actions runs `ruff check .`, `pytest -v`, `python run.py --dry-run`, and `node --check app.js` on every push and pull request via `.github/workflows/ci.yml`.)*
 
 ### 3. Run the CLI Pipeline
 ```bash
@@ -82,8 +85,8 @@ Ready-to-use deployment manifests are included for all major platforms:
 - **Railway / Heroku (`Procfile`)**: Uses `web: uvicorn server:app --host 0.0.0.0 --port ${PORT:-8000}`.
 - **Docker (`Dockerfile`)**:
   ```bash
-  docker build -t demo-atelier-qa .
-  docker run -p 8000:8000 demo-atelier-qa
+  docker build -t aurelia-commerce-ai .
+  docker run -p 8000:8000 aurelia-commerce-ai
   ```
 - **Vercel (`vercel.json` + `api/index.py`)**: Serves static assets directly and routes `/api/*` to the FastAPI ASGI serverless function.
 
@@ -92,27 +95,33 @@ Ready-to-use deployment manifests are included for all major platforms:
 ## 📂 Project Structure
 
 ```text
+├── .github/workflows/ci.yml     # CI pipeline (ruff, pytest, dry-run CLI, JS check)
 ├── api/index.py                 # Vercel Python ASGI entrypoint
 ├── data/
 │   ├── products.json            # Product catalog & factual specifications
 │   └── brand_rules.json         # Compliance limits, banned phrases, watchlists
-├── docs/EXPERIMENTS.md          # Prompt versioning & experiment notes
+├── docs/EXPERIMENTS.md          # Dry-run vs. local Ollama benchmark & notes
 ├── images/                      # Studio product photography assets
 ├── outputs/                     # Generated JSON records & run summaries
 ├── prompts/                     # System & product content prompt templates
-├── tests/test_pipeline.py       # Pytest suite (pipeline, QA checks & API)
+├── tests/test_pipeline.py       # Pytest suite (pipeline, QA, SQLite, security & API)
 ├── workflow/                    # Core Python pipeline modules
+│   ├── assistant.py             # Customer AI assist (Ctrl+I) & enquiry chatbot
 │   ├── generate.py              # Prompt formatting & resilient JSON parser
 │   ├── image_gen.py             # Optional OpenAI image generator
-│   ├── llm.py                   # Multi-provider LLM wrapper (Anthropic/OpenAI/Ollama/dry-run)
-│   └── quality_check.py         # 8-point rule & snippet evaluation engine
+│   ├── llm.py                   # Multi-provider LLM wrapper + transient retry
+│   ├── plugins.py               # Modular Plugins Hub (SEO, CSV, readability, Ollama, webhook)
+│   ├── quality_check.py         # 8-point rule & snippet evaluation engine
+│   ├── security.py              # SSRF validation, rate limiter & ADMIN_API_KEY guard
+│   └── storage.py               # SQLite persistence layer with memory fallback
 ├── app.js                       # Interactive dashboard & client-side QA mirror
 ├── Dockerfile                   # Container image definition
 ├── index.html                   # Glassmorphism web dashboard
 ├── Procfile                     # Railway / Heroku process definition
+├── pyproject.toml               # Pytest & Ruff configuration
 ├── render.yaml                  # Render Blueprint config
 ├── requirements.txt             # Python dependencies
-├── run.py                       # CLI pipeline entrypoint
+├── run.py                       # CLI pipeline entrypoint with latency logging
 ├── server.py                    # FastAPI web & API server
 ├── style.css                    # Dark/Light design system
 └── vercel.json                  # Vercel routing & Python runtime config

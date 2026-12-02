@@ -15,6 +15,7 @@ import re
 import urllib.request
 from typing import Any, Dict, List, Optional
 
+from .security import validate_webhook_url
 
 PLUGIN_REGISTRY: Dict[str, Dict[str, Any]] = {
     "seo_schema": {
@@ -190,7 +191,13 @@ def _run_local_ollama_probe() -> Dict[str, Any]:
     base = (os.getenv("OLLAMA_BASE_URL") or "http://127.0.0.1:11434").rstrip("/")
     try:
         req = urllib.request.Request(f"{base}/api/tags", method="GET")
-        with urllib.request.urlopen(req, timeout=2) as resp:
+        is_loopback = any(h in base for h in ("127.0.0.1", "localhost", "[::1]"))
+        opener = (
+            urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            if is_loopback
+            else urllib.request.build_opener()
+        )
+        with opener.open(req, timeout=2) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         models = [m.get("name") for m in data.get("models", []) if m.get("name")]
         return {
@@ -225,10 +232,11 @@ def _run_webhook_alert(record: Dict[str, Any], brand_name: str, webhook_url: Opt
 
     dispatched = False
     dispatch_status = "preview_only"
-    if webhook_url and webhook_url.startswith(("http://", "https://")):
+    if webhook_url and webhook_url.strip():
         try:
+            safe_url = validate_webhook_url(webhook_url)
             req = urllib.request.Request(
-                webhook_url,
+                safe_url,
                 data=json.dumps(payload).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
                 method="POST",
@@ -236,6 +244,8 @@ def _run_webhook_alert(record: Dict[str, Any], brand_name: str, webhook_url: Opt
             with urllib.request.urlopen(req, timeout=4) as resp:
                 dispatched = 200 <= resp.status < 300
                 dispatch_status = f"HTTP {resp.status}"
+        except ValueError as exc:
+            raise ValueError(f"SECURITY_POLICY_VIOLATION: {exc}")
         except Exception as exc:
             dispatch_status = f"failed: {exc}"
 
