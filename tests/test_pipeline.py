@@ -128,3 +128,29 @@ def test_fastapi_endpoints():
     )
     assert assist_res.status_code == 200
     assert assist_res.json()["qa"]["passed"] is True
+
+    # Plugins Hub endpoints
+    plugins_res = client.get("/api/plugins")
+    assert plugins_res.status_code == 200
+    plugin_ids = {pl["id"] for pl in plugins_res.json()["plugins"]}
+    assert {"seo_schema", "shopify_csv", "readability_audit", "local_ollama", "webhook_alert"} <= plugin_ids
+
+    seo_res = client.post("/api/plugins/seo_schema/run", json={"product_id": "tote-001"})
+    assert seo_res.status_code == 200
+    assert seo_res.json()["output"]["json_ld"]["@type"] == "Product"
+
+    csv_res = client.post("/api/plugins/shopify_csv/run", json={"product_id": "tote-001", "all_products": True})
+    assert csv_res.status_code == 200
+    assert csv_res.json()["output"]["row_count"] >= 3
+    assert "Handle,Title,Body (HTML)" in csv_res.json()["output"]["csv_content"]
+
+    read_res = client.post("/api/plugins/readability_audit/run", json={"product_id": "tote-001"})
+    assert read_res.status_code == 200
+    assert read_res.json()["output"]["flesch_reading_ease"] > 0
+
+    tog_off = client.post("/api/plugins/webhook_alert/toggle", json={"enabled": False})
+    assert tog_off.status_code == 200
+    assert tog_off.json()["plugin"]["enabled"] is False
+    tog_on = client.post("/api/plugins/webhook_alert/toggle", json={"enabled": True})
+    assert tog_on.status_code == 200
+    assert tog_on.json()["plugin"]["enabled"] is True

@@ -264,6 +264,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initMaterialSearch();
   initAiAssistant();
   initCustomerBot();
+  initPluginsHub();
   initActions();
   await hydrateFromBackendOrFallback();
 });
@@ -527,7 +528,7 @@ function loadProduct(index) {
 
   const aiBadge = document.getElementById("aiModeBadge");
   if (aiBadge) {
-    aiBadge.textContent = p.provider ? `AI Output (${p.provider})` : "AI Output";
+    aiBadge.textContent = p.provider ? `Merchandising Copy (${p.provider})` : "Merchandising Copy";
   }
 
   // Description
@@ -1475,4 +1476,227 @@ function initCustomerBot() {
       askBot(q);
     });
   });
+}
+
+// Storefront, SEO, Readability, Local Ollama & Webhook Plugins Hub
+const DEFAULT_PLUGINS = [
+  { id: "seo_schema", name: "Schema.org JSON-LD & SEO", category: "SEO & Discovery", version: "1.2.0", enabled: true, description: "Generates valid Google Rich Results JSON-LD Product markup and meta tags from verified catalog facts." },
+  { id: "shopify_csv", name: "Shopify Catalog Exporter", category: "Storefront Sync", version: "1.1.0", enabled: true, description: "Produces RFC-4180 Shopify Admin import CSV rows with HTML body, tags, pricing, and SEO metadata." },
+  { id: "readability_audit", name: "Editorial Readability Scorer", category: "Quality Assurance", version: "1.0.4", enabled: true, description: "Computes Flesch Reading Ease, sentence cadence, and editorial clarity metrics on product copy." },
+  { id: "local_ollama", name: "Local Ollama Inference", category: "Model Runtime", version: "1.0.0", enabled: true, description: "Connects to on-premise Ollama (127.0.0.1:11434) for zero-egress private copy generation." },
+  { id: "webhook_alert", name: "Compliance Webhook Notifier", category: "Operations", version: "1.0.2", enabled: true, description: "Formats and dispatches Slack/HTTP compliance sign-off payloads when QA completes." },
+];
+
+let pluginsState = [...DEFAULT_PLUGINS];
+let lastPluginTextOutput = "";
+let lastPluginDownload = null;
+
+async function initPluginsHub() {
+  document.getElementById("btnJumpPlugins")?.addEventListener("click", () => {
+    document.getElementById("pluginsSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  document.getElementById("btnExportShopifyAll")?.addEventListener("click", () => {
+    runPluginAction("shopify_csv", true);
+  });
+
+  document.getElementById("btnCopyPluginOutput")?.addEventListener("click", function () {
+    if (lastPluginTextOutput) copyText(lastPluginTextOutput, this);
+  });
+
+  document.getElementById("btnDownloadPluginOutput")?.addEventListener("click", () => {
+    if (!lastPluginDownload) return;
+    const blob = new Blob([lastPluginDownload.content], { type: lastPluginDownload.mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = lastPluginDownload.filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Downloaded ${lastPluginDownload.filename}`);
+  });
+
+  if (window.location.protocol !== "file:") {
+    try {
+      const res = await fetch("/api/plugins");
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.plugins)) pluginsState = data.plugins;
+      }
+    } catch {
+      // keep default plugins
+    }
+  }
+  renderPluginsGrid();
+}
+
+function renderPluginsGrid() {
+  const grid = document.getElementById("pluginsGrid");
+  const countBadge = document.getElementById("headerPluginsCount");
+  if (countBadge) {
+    countBadge.textContent = String(pluginsState.filter((p) => p.enabled).length);
+  }
+  if (!grid) return;
+
+  grid.innerHTML = pluginsState
+    .map(
+      (pl) => `
+      <div class="plugin-card">
+        <div class="plugin-card-top">
+          <div>
+            <div class="plugin-title">${escapeHtml(pl.name)}</div>
+            <div class="plugin-meta">${escapeHtml(pl.category)} · v${escapeHtml(pl.version)}</div>
+          </div>
+          <button
+            type="button"
+            class="pill pill-btn"
+            data-plugin-toggle="${escapeHtml(pl.id)}"
+            style="font-size:0.7rem; ${pl.enabled ? "color:var(--success); border-color:var(--border-success);" : "color:var(--text-dim);"}"
+          >
+            ${pl.enabled ? "ACTIVE" : "DISABLED"}
+          </button>
+        </div>
+        <p class="plugin-desc">${escapeHtml(pl.description)}</p>
+        <div class="plugin-actions">
+          <span style="font-size:0.72rem; color:var(--text-dim); font-family:var(--font-mono);">${escapeHtml(pl.id)}</span>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            data-plugin-run="${escapeHtml(pl.id)}"
+            ${pl.enabled ? "" : "disabled"}
+          >
+            Run Plugin
+          </button>
+        </div>
+      </div>
+    `
+    )
+    .join("");
+
+  grid.querySelectorAll("[data-plugin-toggle]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.getAttribute("data-plugin-toggle");
+      if (apiAvailable) {
+        try {
+          const res = await fetch(`/api/plugins/${id}/toggle`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({}),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            pluginsState = data.plugins;
+            renderPluginsGrid();
+            showToast(`${data.plugin.name}: ${data.plugin.enabled ? "Enabled" : "Disabled"}`);
+            return;
+          }
+        } catch {
+          // fallback below
+        }
+      }
+      pluginsState = pluginsState.map((p) => (p.id === id ? { ...p, enabled: !p.enabled } : p));
+      renderPluginsGrid();
+    });
+  });
+
+  grid.querySelectorAll("[data-plugin-run]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-plugin-run");
+      runPluginAction(id, false);
+    });
+  });
+}
+
+async function runPluginAction(pluginId, allProducts = false) {
+  const active = productsState[currentProductIndex];
+  if (!active) return;
+
+  let result = null;
+  if (apiAvailable) {
+    try {
+      const res = await fetch(`/api/plugins/${pluginId}/run`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ product_id: active.id, all_products: allProducts }),
+      });
+      if (res.ok) {
+        result = await res.json();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.detail || "Plugin failed");
+        return;
+      }
+    } catch {
+      result = null;
+    }
+  }
+
+  if (!result) {
+    // Client-side fallback when opened statically via file://
+    if (pluginId === "seo_schema") {
+      const ld = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        sku: active.id,
+        name: active.name,
+        brand: { "@type": "Brand", name: BRAND_RULES.brand_name },
+        material: (active.materials || []).join(", "),
+        description: active.content?.description || "",
+        offers: { "@type": "Offer", priceCurrency: "USD", price: String(active.price_usd) },
+      };
+      result = { plugin: { name: "Schema.org JSON-LD & SEO" }, output: { script_tag: `<script type="application/ld+json">\n${JSON.stringify(ld, null, 2)}\n</script>` } };
+    } else if (pluginId === "shopify_csv") {
+      const rows = (allProducts ? productsState : [active]).map((p) =>
+        `"${p.id}","${p.name}","<p>${(p.content?.description || "").replace(/"/g, '""')}</p>","${BRAND_RULES.brand_name}","${p.category}","${p.price_usd}"`
+      );
+      result = {
+        plugin: { name: "Shopify Catalog Exporter" },
+        output: {
+          filename: "aurelia-shopify-catalog.csv",
+          csv_content: `Handle,Title,Body (HTML),Vendor,Type,Variant Price\n${rows.join("\n")}\n`,
+        },
+      };
+    } else {
+      result = { plugin: { name: pluginId }, output: { product_id: active.id, status: "Executed in standalone mode" } };
+    }
+  }
+
+  const box = document.getElementById("pluginOutputBox");
+  const titleEl = document.getElementById("pluginOutputTitle");
+  const contentEl = document.getElementById("pluginOutputContent");
+  const dlBtn = document.getElementById("btnDownloadPluginOutput");
+
+  if (!box || !contentEl) return;
+  box.style.display = "block";
+  titleEl.textContent = `${result.plugin?.name || pluginId} — ${allProducts ? "Full Catalog" : active.name}`;
+
+  const out = result.output || {};
+  lastPluginDownload = null;
+  if (dlBtn) dlBtn.style.display = "none";
+
+  if (pluginId === "shopify_csv" && out.csv_content) {
+    lastPluginTextOutput = out.csv_content;
+    lastPluginDownload = {
+      filename: out.filename || "aurelia-shopify-catalog.csv",
+      content: out.csv_content,
+      mime: "text/csv",
+    };
+    if (dlBtn) dlBtn.style.display = "inline-flex";
+    contentEl.innerHTML = `<pre class="plugin-code-pre">${escapeHtml(out.csv_content)}</pre>`;
+  } else if (pluginId === "seo_schema" && out.script_tag) {
+    lastPluginTextOutput = out.script_tag;
+    lastPluginDownload = {
+      filename: `${active.id}-schema.json`,
+      content: JSON.stringify(out.json_ld || out, null, 2),
+      mime: "application/json",
+    };
+    if (dlBtn) dlBtn.style.display = "inline-flex";
+    contentEl.innerHTML = `<pre class="plugin-code-pre">${escapeHtml(out.script_tag)}</pre>`;
+  } else {
+    lastPluginTextOutput = JSON.stringify(out, null, 2);
+    contentEl.innerHTML = `<pre class="plugin-code-pre">${escapeHtml(lastPluginTextOutput)}</pre>`;
+  }
+
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  showToast(`Ran ${result.plugin?.name || pluginId}`);
 }

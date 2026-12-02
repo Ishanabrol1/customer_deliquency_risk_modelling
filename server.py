@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from workflow.assistant import answer_customer_enquiry, run_customer_ai_assist
 from workflow.generate import generate_content, load_json
 from workflow.llm import detect_provider
+from workflow.plugins import execute_plugin, list_plugins, toggle_plugin
 from workflow.quality_check import check_copy_snippet, run_checks, summarize
 
 load_dotenv()
@@ -71,6 +72,16 @@ class AiAssistRequest(BaseModel):
     prompt: str = Field(..., min_length=1, max_length=2000)
     product_id: Optional[str] = None
     mode: str = Field(default="assist")
+
+
+class PluginToggleRequest(BaseModel):
+    enabled: Optional[bool] = None
+
+
+class PluginRunRequest(BaseModel):
+    product_id: Optional[str] = None
+    all_products: bool = False
+    webhook_url: Optional[str] = None
 
 
 def _get_rules() -> Dict[str, Any]:
@@ -246,6 +257,53 @@ def ai_assist_endpoint(req: AiAssistRequest):
         product_id=req.product_id,
         mode=req.mode,
     )
+
+
+@app.get("/api/plugins")
+def get_plugins():
+    return {"plugins": list_plugins()}
+
+
+@app.post("/api/plugins/{plugin_id}/toggle")
+def toggle_plugin_endpoint(plugin_id: str, req: PluginToggleRequest):
+    try:
+        updated = toggle_plugin(plugin_id, enabled=req.enabled)
+        return {"plugin": updated, "plugins": list_plugins()}
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.post("/api/plugins/{plugin_id}/run")
+def run_plugin_endpoint(plugin_id: str, req: PluginRunRequest):
+    rules = _get_rules()
+    catalog = _get_catalog()
+    all_records = [_load_or_build_record(p, rules) for p in catalog]
+    if not all_records:
+        raise HTTPException(status_code=404, detail="No products available in catalog")
+
+    target = (
+        next((r for r in all_records if r["id"] == req.product_id), None)
+        if req.product_id
+        else all_records[0]
+    )
+    if req.product_id and target is None:
+        raise HTTPException(status_code=404, detail=f"Product '{req.product_id}' not found")
+
+    try:
+        return execute_plugin(
+            plugin_id,
+            target,
+            all_records,
+            rules,
+            options={
+                "all_products": req.all_products,
+                "webhook_url": req.webhook_url,
+            },
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.post("/api/generate")

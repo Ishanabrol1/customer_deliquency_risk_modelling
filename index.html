@@ -65,6 +65,12 @@
           </svg>
           Brand Rules
         </button>
+        <button id="btnJumpPlugins" class="btn btn-secondary" type="button" title="Jump to connected Storefront, SEO & Runtime Plugins">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2v6M6 8h12M8 8v5a4 4 0 0 0 8 0V8M12 17v5"></path>
+          </svg>
+          Plugins <span class="brand-badge" id="headerPluginsCount">5</span>
+        </button>
         <button id="themeToggleBtn" class="btn btn-icon" type="button" title="Toggle Dark/Light Mode" aria-label="Toggle theme">
           <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="5"></circle>
@@ -242,7 +248,7 @@
             </svg>
             Generated Copy &amp; Media
           </span>
-          <button type="button" class="panel-badge clickable-pill" id="aiModeBadge" style="background: rgba(99,102,241,0.2); color: var(--accent-primary-light);" title="Click to regenerate">AI Output</button>
+          <button type="button" class="panel-badge clickable-pill" id="aiModeBadge" style="background: rgba(201,164,108,0.18); color: var(--accent-primary-light);" title="Click to regenerate">Merchandising Copy</button>
         </div>
 
         <div class="deliverable-section">
@@ -394,6 +400,37 @@
         <div class="sandbox-results" id="sandboxResults">
           <div style="font-size: 0.85rem; color: var(--text-dim);">Live results will appear as you type or click a preset...</div>
         </div>
+      </div>
+    </section>
+
+    <!-- Extensible Storefront, SEO & Runtime Plugins Hub -->
+    <section class="plugins-section" id="pluginsSection" aria-label="Plugins & Storefront Integrations">
+      <div class="sandbox-header" style="margin-bottom:0;">
+        <div class="brand-wrapper">
+          <div class="brand-icon-box" style="width: 36px; height: 36px;">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2v6M6 8h12M8 8v5a4 4 0 0 0 8 0V8M12 17v5"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 style="font-family: var(--font-display); font-size: 1.15rem;">Connected Plugins &amp; Storefront Integrations</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Enable, configure, and execute Shopify export, Schema.org JSON-LD, readability scoring, local Ollama runtime, and compliance webhooks</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnExportShopifyAll">Export Full Shopify CSV</button>
+      </div>
+
+      <div class="plugins-grid" id="pluginsGrid"></div>
+
+      <div class="plugin-output-box" id="pluginOutputBox" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong id="pluginOutputTitle" style="font-size:0.9rem;">Plugin Result</strong>
+          <div class="btn-inline-group">
+            <button type="button" class="copy-btn" id="btnCopyPluginOutput">Copy Output</button>
+            <button type="button" class="copy-btn" id="btnDownloadPluginOutput" style="display:none;">Download File</button>
+          </div>
+        </div>
+        <div id="pluginOutputContent"></div>
       </div>
     </section>
   </div>
