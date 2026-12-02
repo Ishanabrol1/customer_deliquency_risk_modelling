@@ -23,7 +23,7 @@ IMAGES_DIR = ROOT / "images"
 OUTPUTS_DIR = ROOT / "outputs"
 
 app = FastAPI(
-    title="Demo Atelier — AI Content Workflow & QA Studio",
+    title="Aurelia Commerce AI — Content Workflow & Brand QA Studio",
     description="Automated product marketing generation and 8-point brand compliance QA API",
     version="1.1.0",
 )
@@ -153,7 +153,7 @@ def _persist_record(record: Dict[str, Any]) -> None:
 def health():
     return {
         "status": "ok",
-        "service": "demo-atelier-qa",
+        "service": "aurelia-commerce-ai",
         "active_provider": detect_provider(),
     }
 

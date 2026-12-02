@@ -64,7 +64,7 @@ def test_fastapi_endpoints():
 
     rules = client.get("/api/rules")
     assert rules.status_code == 200
-    assert rules.json()["brand_name"] == "Demo Atelier"
+    assert rules.json()["brand_name"] == "Aurelia Atelier"
 
     products = client.get("/api/products")
     assert products.status_code == 200
@@ -104,4 +104,4 @@ def test_fastapi_endpoints():
 
     html = client.get("/")
     assert html.status_code == 200
-    assert "Demo Atelier Studio" in html.text
+    assert "Aurelia Commerce AI" in html.text

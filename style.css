@@ -1066,6 +1066,139 @@ body {
   margin-top: 6px;
 }
 
+/* Interactive Clickable Controls & Micro-interactions */
+.brand-home-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+
+.clickable-card {
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  font-family: inherit;
+}
+
+.clickable-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-active);
+  box-shadow: var(--accent-glow);
+}
+
+.clickable-pill {
+  cursor: pointer;
+  font-family: inherit;
+  transition: var(--transition-smooth);
+}
+
+.clickable-pill:hover {
+  border-color: var(--accent-primary);
+  transform: translateY(-1px);
+}
+
+.clickable-media {
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  display: block;
+}
+
+.clickable-price {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  font-family: inherit;
+}
+
+.clickable-price:hover {
+  opacity: 0.85;
+  text-decoration: underline;
+}
+
+.hint-text {
+  font-size: 0.7rem;
+  font-weight: 400;
+  text-transform: none;
+  color: var(--text-dim);
+}
+
+.pill-btn {
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.pill-btn:hover {
+  border-color: var(--accent-primary);
+  background: rgba(99, 102, 241, 0.14);
+  transform: translateY(-1px);
+}
+
+.feature-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  transition: var(--transition-smooth);
+}
+
+.feature-btn:hover {
+  background: rgba(99, 102, 241, 0.1);
+  border-color: var(--border-active);
+}
+
+.btn-inline-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.prompt-img-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: var(--radius-md);
+}
+
+.qa-helper-hint {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+}
+
+.qa-item-btn {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.qa-item-btn:hover {
+  border-color: var(--border-active);
+  transform: translateX(2px);
+}
+
+.sandbox-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
 /* Responsive Media Queries */
 @media (max-width: 1200px) {
   .showcase-grid {

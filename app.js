@@ -1,10 +1,10 @@
 /**
- * Demo Atelier - AI Content Workflow & Quality Assurance
+ * Aurelia Commerce AI — Content Generation & Brand QA Studio
  * Interactive Frontend Controller + Real-Time 8-Point QA Engine
  */
 
 const BRAND_RULES = {
-  brand_name: "Demo Atelier",
+  brand_name: "Aurelia Atelier",
   tone: "warm, confident, simple language, no hype",
   limits: {
     description_words: [40, 90],
@@ -50,7 +50,7 @@ const DEFAULT_PRODUCTS = [
       captions: [
         "Meet the Marlowe Leather Tote. Vegetable-tanned leather and cotton lining, kept simple. #newin #marlowe",
         "Small details, easy to carry. Zip closure and space for a 13-inch laptop. #style #everyday",
-        "Your new daily go-to in tan or black. #marlowe #atelier",
+        "Your new daily go-to in tan or black. #marlowe #aurelia",
       ],
       ad_concepts: [
         "A morning routine, the Marlowe Leather Tote is picked up by the door with a 13-inch laptop tucked inside.",
@@ -101,7 +101,7 @@ const DEFAULT_PRODUCTS = [
         "Crafted from pure silk with classic hand-rolled edges, the Aria Printed Silk Scarf measures 70 x 70 cm for versatile everyday styling. Available in blue floral and red geometric colorways at $45, it knots easily at the neck, wears neatly as a headband, or accents your favorite bag.",
       captions: [
         "Effortless color in pure silk. The Aria Printed Silk Scarf. #silk #details",
-        "70 x 70 cm of fine silk finished with hand-rolled edges. #accessories #atelier",
+        "70 x 70 cm of fine silk finished with hand-rolled edges. #accessories #aurelia",
         "Choose blue floral or red geometric for a bright finishing touch. #ariascarf",
       ],
       ad_concepts: [
@@ -191,7 +191,7 @@ function evaluateChecksClient(content, product, rules = BRAND_RULES) {
       !new RegExp(`\\b${escapeRegExp(m.toLowerCase())}\\b`, "i").test(factsLower)
   );
 
-  const factNums = new Set((productFactText(product).match(/\d+(?:\.\d+)?/g) || []));
+  const factNums = new Set(productFactText(product).match(/\d+(?:\.\d+)?/g) || []);
   const outNums = Array.from(new Set(text.match(/\d+(?:\.\d+)?/g) || []));
   const extraNums = outNums.filter((n) => !factNums.has(n)).sort();
 
@@ -216,13 +216,13 @@ function buildClientDryRunContent(product) {
   const colorLine = cols ? ` Available in ${cols},` : "";
   const featLine = feats ? ` Thoughtful details like ${feats} support effortless daily wear.` : "";
   const priceLine = product.price_usd ? ` Priced at $${product.price_usd}.` : "";
-  const tag = (product.name.split(/\s+/)[0] || "atelier").toLowerCase().replace(/[^a-z0-9]/g, "") || "atelier";
+  const tag = (product.name.split(/\s+/)[0] || "aurelia").toLowerCase().replace(/[^a-z0-9]/g, "") || "aurelia";
 
   return {
     description: `The ${product.name} brings together ${mats} in a clean, practical silhouette built for everyday use.${colorLine} it pairs easily with weekday tailoring and relaxed weekend outfits.${featLine} Crafted with lasting care and understated balance, it keeps daily essentials organized.${priceLine}`,
     captions: [
       `Meet the ${product.name}. Crafted with ${mats} for effortless daily style. #newin #${tag}`,
-      `Clean lines and practical details in the ${product.name}. #everyday #atelier`,
+      `Clean lines and practical details in the ${product.name}. #everyday #aurelia`,
       `Built for real routines: ${product.name}. #${tag} #minimalstyle`,
     ],
     ad_concepts: [
@@ -255,6 +255,7 @@ function normalizeProductRecord(prod) {
 document.addEventListener("DOMContentLoaded", async () => {
   initBrandRulesModal();
   initAddProductModal();
+  initImageModal();
   initThemeToggle();
   initCopyButtons();
   initSandbox();
@@ -309,14 +310,14 @@ function updateTopMetrics() {
 
   document.getElementById("statTotalProducts").textContent = String(totalProducts);
   document.getElementById("statPassRate").textContent = `${passRate}%`;
-  document.getElementById("statPassRateSub").textContent = `${failedChecks} compliance error${failedChecks === 1 ? "" : "s"}`;
+  document.getElementById("statPassRateSub").textContent = `${failedChecks} compliance error${failedChecks === 1 ? "" : "s"} · View QA`;
   document.getElementById("statChecksPassed").textContent = `${passedChecks} / ${totalChecks}`;
 
   const compEl = document.getElementById("statCompliance");
   const compSub = document.getElementById("statComplianceSub");
   compEl.textContent = allReady ? "READY" : "REVIEW";
   compEl.style.color = allReady ? "var(--success)" : "var(--warning)";
-  compSub.textContent = allReady ? "Automated signoff" : `${failedChecks} check(s) flagged`;
+  compSub.textContent = allReady ? "Click to re-verify all" : `${failedChecks} check(s) flagged`;
 }
 
 function renderProductTabs() {
@@ -325,6 +326,7 @@ function renderProductTabs() {
 
   productsState.forEach((prod, idx) => {
     const btn = document.createElement("button");
+    btn.type = "button";
     btn.className = `tab-btn ${idx === currentProductIndex ? "active" : ""}`;
     btn.setAttribute("role", "tab");
     const hasFailures = prod.checks.some((c) => !c.passed);
@@ -345,6 +347,20 @@ function renderProductTabs() {
   });
 }
 
+function loadSnippetIntoSandbox(text) {
+  const input = document.getElementById("sandboxInput");
+  const select = document.getElementById("sandboxProductSelect");
+  const current = productsState[currentProductIndex];
+  if (select && current) {
+    select.value = current.id;
+  }
+  if (input) {
+    input.value = text;
+    input.dispatchEvent(new Event("input"));
+    document.getElementById("sandboxSection")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
 function loadProduct(index) {
   const p = productsState[index];
   if (!p) return;
@@ -356,26 +372,39 @@ function loadProduct(index) {
   document.getElementById("productPriceDisplay").textContent = `$${p.price_usd}`;
   document.getElementById("productCategoryBadge").textContent = p.category;
 
-  document.getElementById("productMaterialsPills").innerHTML = (p.materials || [])
-    .map((m) => `<span class="pill">${escapeHtml(m)}</span>`)
+  const matContainer = document.getElementById("productMaterialsPills");
+  matContainer.innerHTML = (p.materials || [])
+    .map((m) => `<button type="button" class="pill pill-btn" data-fact-snippet="${escapeHtml(m)}">${escapeHtml(m)}</button>`)
     .join("");
 
-  document.getElementById("productColorsPills").innerHTML = (p.colors || [])
-    .map((c) => `<span class="pill">${escapeHtml(c)}</span>`)
+  const colContainer = document.getElementById("productColorsPills");
+  colContainer.innerHTML = (p.colors || [])
+    .map((c) => `<button type="button" class="pill pill-btn" data-fact-snippet="${escapeHtml(c)}">${escapeHtml(c)}</button>`)
     .join("");
 
-  document.getElementById("productFeaturesList").innerHTML = (p.features || [])
+  const featContainer = document.getElementById("productFeaturesList");
+  featContainer.innerHTML = (p.features || [])
     .map(
       (f) => `
     <li>
-      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-        <polyline points="20 6 9 17 4 12"></polyline>
-      </svg>
-      ${escapeHtml(f)}
+      <button type="button" class="feature-btn" data-fact-snippet="${escapeHtml(f)}">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span>${escapeHtml(f)}</span>
+      </button>
     </li>
   `
     )
     .join("");
+
+  document.querySelectorAll("[data-fact-snippet]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const val = btn.getAttribute("data-fact-snippet");
+      loadSnippetIntoSandbox(`Featuring ${val}, the ${p.name} is priced at $${p.price_usd} for everyday style.`);
+      showToast(`Testing "${val}" against ${p.name} facts`);
+    });
+  });
 
   const aiBadge = document.getElementById("aiModeBadge");
   if (aiBadge) {
@@ -397,13 +426,16 @@ function loadProduct(index) {
       <div class="caption-item">
         <div class="caption-header">
           <span class="caption-index">Option ${i + 1} (${cap.length} chars)</span>
-          <button class="copy-btn" data-copy-idx="${i}" data-copy-type="caption">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-            </svg>
-            Copy
-          </button>
+          <div class="btn-inline-group">
+            <button type="button" class="copy-btn" data-sandbox-idx="${i}" data-sandbox-type="caption">Test</button>
+            <button type="button" class="copy-btn" data-copy-idx="${i}" data-copy-type="caption">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              Copy
+            </button>
+          </div>
         </div>
         <p class="caption-text">${safe}</p>
       </div>
@@ -419,13 +451,16 @@ function loadProduct(index) {
     <div class="caption-item">
       <div class="caption-header">
         <span class="caption-index">Concept ${i + 1}</span>
-        <button class="copy-btn" data-copy-idx="${i}" data-copy-type="ad">
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-          </svg>
-          Copy
-        </button>
+        <div class="btn-inline-group">
+          <button type="button" class="copy-btn" data-sandbox-idx="${i}" data-sandbox-type="ad">Test</button>
+          <button type="button" class="copy-btn" data-copy-idx="${i}" data-copy-type="ad">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            Copy
+          </button>
+        </div>
       </div>
       <p class="caption-text">${escapeHtml(ad)}</p>
     </div>
@@ -433,14 +468,24 @@ function loadProduct(index) {
     )
     .join("");
 
-  // Bind safe click listeners for dynamically rendered copy buttons
   document.querySelectorAll("[data-copy-type]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const idx = Number(btn.getAttribute("data-copy-idx"));
       const kind = btn.getAttribute("data-copy-type");
-      const text =
-        kind === "caption" ? p.content.captions[idx] : p.content.ad_concepts[idx];
+      const text = kind === "caption" ? p.content.captions[idx] : p.content.ad_concepts[idx];
       if (text) copyText(text, btn);
+    });
+  });
+
+  document.querySelectorAll("[data-sandbox-type]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-sandbox-idx"));
+      const kind = btn.getAttribute("data-sandbox-type");
+      const text = kind === "caption" ? p.content.captions[idx] : p.content.ad_concepts[idx];
+      if (text) {
+        loadSnippetIntoSandbox(text);
+        showToast("Loaded snippet into Live Compliance Sandbox");
+      }
     });
   });
 
@@ -460,7 +505,7 @@ function loadProduct(index) {
   const catLabel = document.getElementById("imageCategoryLabel");
   if (catLabel) catLabel.textContent = p.category;
 
-  // QA Checks
+  // QA Checks (every row is a clickable button)
   const qaContainer = document.getElementById("qaChecklist");
   const passedCount = p.checks.filter((c) => c.passed).length;
   const qaBadge = document.getElementById("qaPanelBadge");
@@ -473,7 +518,7 @@ function loadProduct(index) {
   qaContainer.innerHTML = p.checks
     .map(
       (c) => `
-    <div class="qa-item">
+    <button type="button" class="qa-item qa-item-btn" data-qa-check="${escapeHtml(c.check)}">
       <div class="qa-status-icon ${c.passed ? "" : "fail"}">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5">
           ${c.passed ? '<polyline points="20 6 9 17 4 12"></polyline>' : '<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>'}
@@ -488,10 +533,40 @@ function loadProduct(index) {
         </div>
         <div class="qa-detail">${escapeHtml(c.detail)}</div>
       </div>
-    </div>
+    </button>
   `
     )
     .join("");
+
+  document.querySelectorAll("[data-qa-check]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const checkName = btn.getAttribute("data-qa-check");
+      handleQaItemClick(checkName, p);
+    });
+  });
+}
+
+function handleQaItemClick(checkName, product) {
+  if (checkName === "banned_phrases") {
+    loadSnippetIntoSandbox(`The ${product.name} is guaranteed to be 100% life-changing for daily wear.`);
+    showToast("Loaded a banned-phrase test in the Sandbox");
+  } else if (checkName === "trademark_risk") {
+    loadSnippetIntoSandbox(`Styled like Gucci and Prada, the ${product.name} pairs well with everyday outfits.`);
+    showToast("Loaded a trademark test in the Sandbox");
+  } else if (checkName === "material_accuracy") {
+    const fakeMat = (product.materials || []).includes("silk") ? "leather" : "silk";
+    loadSnippetIntoSandbox(`Crafted with ${fakeMat} accents, the ${product.name} is built for everyday use.`);
+    showToast("Loaded an unverified-material test in the Sandbox");
+  } else if (checkName === "numbers_match_facts") {
+    loadSnippetIntoSandbox(`Now available for $999 with a 24-month warranty, the ${product.name} elevates your wardrobe.`);
+    showToast("Loaded an unverified-number test in the Sandbox");
+  } else if (checkName === "description_length") {
+    loadSnippetIntoSandbox(product.content?.description || "");
+    showToast("Loaded description word-count check in the Sandbox");
+  } else {
+    document.getElementById("brandRulesModal")?.classList.add("active");
+    showToast(`Opened Brand Rules for "${checkName.replace(/_/g, " ")}"`);
+  }
 }
 
 function copyText(text, btnElement) {
@@ -518,6 +593,34 @@ function initCopyButtons() {
   document.getElementById("copyPromptBtn")?.addEventListener("click", function () {
     const text = document.getElementById("imagePromptText").textContent;
     copyText(text, this);
+  });
+
+  document.getElementById("testDescSandboxBtn")?.addEventListener("click", () => {
+    const text = document.getElementById("descText").textContent;
+    loadSnippetIntoSandbox(text);
+    showToast("Loaded description into Live Compliance Sandbox");
+  });
+
+  document.getElementById("productIdDisplay")?.addEventListener("click", function () {
+    const idText = this.textContent.replace(/^#/, "");
+    copyText(idText);
+  });
+
+  document.getElementById("productPriceDisplay")?.addEventListener("click", () => {
+    const p = productsState[currentProductIndex];
+    if (p) {
+      loadSnippetIntoSandbox(`The ${p.name} is priced at $${p.price_usd}.`);
+      showToast(`Testing $${p.price_usd} in Live Compliance Sandbox`);
+    }
+  });
+
+  document.getElementById("productCategoryBadge")?.addEventListener("click", () => {
+    const p = productsState[currentProductIndex];
+    if (p) showToast(`Category: ${p.category} (${p.name})`);
+  });
+
+  document.getElementById("btnShowWordRule")?.addEventListener("click", () => {
+    document.getElementById("brandRulesModal")?.classList.add("active");
   });
 }
 
@@ -561,6 +664,29 @@ function initBrandRulesModal() {
   openBtn.addEventListener("click", () => modal.classList.add("active"));
   closeBtn.addEventListener("click", () => modal.classList.remove("active"));
   modal.addEventListener("click", (e) => {
+    if (e.target === modal) modal.classList.remove("active");
+  });
+}
+
+function initImageModal() {
+  const modal = document.getElementById("imagePreviewModal");
+  const closeBtn = document.getElementById("closeImageModalBtn");
+
+  const openPreview = () => {
+    const p = productsState[currentProductIndex];
+    if (!p) return;
+    document.getElementById("imagePreviewTitle").textContent = `${p.name} — Studio Visual`;
+    document.getElementById("lightboxImg").src = p.image;
+    document.getElementById("lightboxPrompt").textContent = `Prompt: ${p.content?.image_prompt || ""}`;
+    modal?.classList.add("active");
+  };
+
+  document.getElementById("btnPreviewHeroImg")?.addEventListener("click", openPreview);
+  document.getElementById("promptImgBtn")?.addEventListener("click", openPreview);
+  document.getElementById("btnZoomPromptImg")?.addEventListener("click", openPreview);
+
+  closeBtn?.addEventListener("click", () => modal?.classList.remove("active"));
+  modal?.addEventListener("click", (e) => {
     if (e.target === modal) modal.classList.remove("active");
   });
 }
@@ -645,36 +771,105 @@ function initAddProductModal() {
   });
 }
 
-function initActions() {
-  document.getElementById("btnRegenerateProduct")?.addEventListener("click", async () => {
-    const p = productsState[currentProductIndex];
-    if (!p) return;
-
-    if (apiAvailable) {
-      try {
-        const res = await fetch("/api/generate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ product_id: p.id }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.products?.[0]) {
-            productsState[currentProductIndex] = normalizeProductRecord(data.products[0]);
-            renderAll();
-            showToast(`Regenerated ${p.name} (${data.provider})`);
-            return;
-          }
+async function regenerateSingleOrAll(productId = null) {
+  if (apiAvailable) {
+    try {
+      const res = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(productId ? { product_id: productId } : {}),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (productId && data.products?.[0]) {
+          productsState[currentProductIndex] = normalizeProductRecord(data.products[0]);
+        } else if (Array.isArray(data.products)) {
+          productsState = data.products.map(normalizeProductRecord);
         }
-      } catch {
-        // Fallback to local regeneration
+        renderAll();
+        showToast(
+          productId
+            ? `Regenerated & verified (${data.provider})`
+            : `Re-verified all ${productsState.length} products (${data.provider})`
+        );
+        return;
       }
+    } catch {
+      // Fallback below
     }
+  }
 
+  if (productId) {
+    const p = productsState[currentProductIndex];
     p.content = buildClientDryRunContent(p);
     productsState[currentProductIndex] = normalizeProductRecord(p);
-    renderAll();
     showToast(`Re-evaluated ${p.name} against all 8 QA rules`);
+  } else {
+    productsState = productsState.map((p) => {
+      p.content = buildClientDryRunContent(p);
+      return normalizeProductRecord(p);
+    });
+    showToast(`Re-verified all ${productsState.length} products`);
+  }
+  renderAll();
+}
+
+function initActions() {
+  document.getElementById("btnBrandHome")?.addEventListener("click", () => {
+    currentProductIndex = 0;
+    renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    showToast("Aurelia Commerce AI Studio ready");
+  });
+
+  document.getElementById("btnRegenerateProduct")?.addEventListener("click", () => {
+    const p = productsState[currentProductIndex];
+    if (p) regenerateSingleOrAll(p.id);
+  });
+
+  document.getElementById("btnRunAll")?.addEventListener("click", () => regenerateSingleOrAll(null));
+  document.getElementById("cardComplianceStatus")?.addEventListener("click", () => regenerateSingleOrAll(null));
+
+  document.getElementById("cardTotalProducts")?.addEventListener("click", () => {
+    document.getElementById("addProductModal")?.classList.add("active");
+  });
+
+  document.getElementById("cardPassRate")?.addEventListener("click", () => {
+    document.getElementById("qaMatrixSection")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  document.getElementById("cardQualityChecks")?.addEventListener("click", () => {
+    document.getElementById("brandRulesModal")?.classList.add("active");
+  });
+
+  document.getElementById("aiModeBadge")?.addEventListener("click", () => {
+    const p = productsState[currentProductIndex];
+    if (p) regenerateSingleOrAll(p.id);
+  });
+
+  document.getElementById("qaPanelBadge")?.addEventListener("click", () => {
+    const p = productsState[currentProductIndex];
+    if (p) {
+      productsState[currentProductIndex] = normalizeProductRecord({ ...p, checks: undefined });
+      renderAll();
+      showToast(`Re-ran 8-point QA on ${p.name}`);
+    }
+  });
+
+  document.getElementById("pipelineStatusBadge")?.addEventListener("click", async () => {
+    if (window.location.protocol !== "file:") {
+      try {
+        const res = await fetch("/api/health");
+        if (res.ok) {
+          const data = await res.json();
+          showToast(`Backend healthy (${data.active_provider})`);
+          return;
+        }
+      } catch {
+        // ignore
+      }
+    }
+    showToast("Running in Standalone QA Mode");
   });
 
   document.getElementById("btnExportReport")?.addEventListener("click", () => {
@@ -687,10 +882,32 @@ function initActions() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "demo-atelier-qa-report.json";
+    a.download = "aurelia-commerce-qa-report.json";
     a.click();
     URL.revokeObjectURL(url);
     showToast("Exported QA compliance report (JSON)");
+  });
+
+  document.getElementById("btnExportMarkdown")?.addEventListener("click", () => {
+    const lines = [
+      "# Aurelia Commerce AI — QA Summary Report",
+      "",
+      "| Product ID | Name | Passed | Failed | Status |",
+      "|---|---|---|---|---|",
+      ...productsState.map((p) => {
+        const passed = p.checks.filter((c) => c.passed).length;
+        const failed = p.checks.length - passed;
+        return `| ${p.id} | ${p.name} | ${passed} | ${failed} | ${failed === 0 ? "READY" : "REVIEW"} |`;
+      }),
+    ];
+    const blob = new Blob([lines.join("\n") + "\n"], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "aurelia-commerce-qa-summary.md";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Exported QA summary (Markdown)");
   });
 }
 
@@ -728,7 +945,7 @@ function initSandbox() {
   const runSandbox = () => {
     const text = input.value.trim();
     if (!text) {
-      results.innerHTML = `<div style="font-size: 0.85rem; color: var(--text-dim);">Live results will appear as you type...</div>`;
+      results.innerHTML = `<div style="font-size: 0.85rem; color: var(--text-dim);">Live results will appear as you type or click a preset...</div>`;
       return;
     }
 
@@ -784,4 +1001,37 @@ function initSandbox() {
 
   input?.addEventListener("input", runSandbox);
   select?.addEventListener("change", runSandbox);
+
+  document.getElementById("presetPassBtn")?.addEventListener("click", () => {
+    const p = productsState.find((x) => x.id === select?.value) || productsState[currentProductIndex];
+    if (p?.content?.description) {
+      input.value = p.content.description;
+      runSandbox();
+      showToast("Loaded compliant description");
+    }
+  });
+
+  document.getElementById("presetBannedBtn")?.addEventListener("click", () => {
+    const p = productsState.find((x) => x.id === select?.value) || productsState[currentProductIndex];
+    input.value = `The ${p?.name || "product"} is guaranteed to be 100% life-changing and the best in the world for every occasion.`;
+    runSandbox();
+  });
+
+  document.getElementById("presetTrademarkBtn")?.addEventListener("click", () => {
+    const p = productsState.find((x) => x.id === select?.value) || productsState[currentProductIndex];
+    input.value = `Inspired by Gucci and Prada runway classics, the ${p?.name || "product"} brings effortless polish to daily wear.`;
+    runSandbox();
+  });
+
+  document.getElementById("presetMaterialBtn")?.addEventListener("click", () => {
+    const p = productsState.find((x) => x.id === select?.value) || productsState[currentProductIndex];
+    const fakeMat = (p?.materials || []).includes("silk") ? "leather" : "silk";
+    input.value = `Made with ${fakeMat} detailing and priced at $999 for a 30-day seasonal release, the ${p?.name || "product"} stands out.`;
+    runSandbox();
+  });
+
+  document.getElementById("presetClearBtn")?.addEventListener("click", () => {
+    input.value = "";
+    runSandbox();
+  });
 }

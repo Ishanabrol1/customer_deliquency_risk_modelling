@@ -1,4 +1,4 @@
-# Demo Atelier — AI E-Commerce Content & Automated QA Studio
+# Aurelia Commerce AI — Content Workflow & Automated Brand QA Studio
 
 A deployable full-stack AI content pipeline and interactive glassmorphic web dashboard that transforms structured product specifications into compliant marketing deliverables (descriptions, social captions, ad concepts, and photography prompts) validated by an automated **8-point quality assurance engine**.
 
