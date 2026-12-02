@@ -2,6 +2,7 @@
 import json
 import re
 from pathlib import Path
+from typing import Any, Dict
 
 from .llm import complete
 
@@ -12,17 +13,33 @@ def load_json(path: str):
     return json.loads((ROOT / path).read_text(encoding="utf-8"))
 
 
-def parse_json(text: str) -> dict:
+def parse_json(text: str) -> Dict[str, Any]:
     """Parse JSON even if the model wrapped it in code fences or added stray text."""
-    text = text.strip()
-    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
+    cleaned = text.strip()
+    fence_match = re.search(r"```(?:json)?\s*([\s\S]*?)```", cleaned, re.IGNORECASE)
+    if fence_match:
+        cleaned = fence_match.group(1).strip()
+
     try:
-        return json.loads(text)
+        parsed = json.loads(cleaned)
     except json.JSONDecodeError:
-        start, end = text.find("{"), text.rfind("}")
+        start, end = cleaned.find("{"), cleaned.rfind("}")
         if start != -1 and end > start:
-            return json.loads(text[start : end + 1])
-        raise
+            candidate = re.sub(r",\s*([}\]])", r"\1", cleaned[start : end + 1])
+            parsed = json.loads(candidate)
+        else:
+            raise
+
+    if not isinstance(parsed, dict):
+        raise ValueError("Model output JSON must be an object")
+
+    # Normalize expected fields defensively
+    return {
+        "description": str(parsed.get("description") or "").strip(),
+        "captions": [str(c).strip() for c in (parsed.get("captions") or []) if str(c).strip()],
+        "ad_concepts": [str(a).strip() for a in (parsed.get("ad_concepts") or []) if str(a).strip()],
+        "image_prompt": str(parsed.get("image_prompt") or "").strip(),
+    }
 
 
 def generate_content(product: dict, rules: dict, dry_run: bool = False) -> dict:
@@ -31,7 +48,11 @@ def generate_content(product: dict, rules: dict, dry_run: bool = False) -> dict:
     lim = rules["limits"]
     user = template.format(
         brand_rules=json.dumps(
-            {"brand": rules["brand_name"], "tone": rules["tone"], "banned_phrases": rules["banned_phrases"]},
+            {
+                "brand": rules["brand_name"],
+                "tone": rules["tone"],
+                "banned_phrases": rules["banned_phrases"],
+            },
             indent=2,
         ),
         product=json.dumps(product, indent=2),
@@ -40,5 +61,5 @@ def generate_content(product: dict, rules: dict, dry_run: bool = False) -> dict:
         caption_chars=lim["caption_chars"],
         max_hashtags=lim["max_hashtags"],
     )
-    raw = complete(system, user, product_name=product["name"], dry_run=dry_run)
+    raw = complete(system, user, product=product, product_name=product["name"], dry_run=dry_run)
     return parse_json(raw)

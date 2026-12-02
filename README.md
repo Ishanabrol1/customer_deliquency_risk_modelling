@@ -1,142 +1,121 @@
-# Customer Delinquency & E-Commerce AI Content Workflow
+# Demo Atelier — AI E-Commerce Content & Automated QA Studio
 
-A robust, production-ready pipeline and interactive web dashboard that turns structured product data into compliant marketing content (descriptions, social captions, ad concepts, photography prompts, and generated studio images), complete with automated rule-based quality assurance checks before anything is published.
+A deployable full-stack AI content pipeline and interactive glassmorphic web dashboard that transforms structured product specifications into compliant marketing deliverables (descriptions, social captions, ad concepts, and photography prompts) validated by an automated **8-point quality assurance engine**.
 
 ---
 
 ## 🌟 Highlights
 
-- **Interactive Web Dashboard**: High-end glassmorphic UI (`index.html`, `style.css`, `app.js`) with dark/light mode, product tabs, and live compliance sandbox.
-- **Studio Product Visuals**: Integrated photography assets for all product categories (`images/tote-001.jpg`, `images/sandal-002.jpg`, `images/scarf-003.jpg`).
-- **Automated QA Evaluation**: 8-point automated compliance check covering structure, description length, caption rules, banned hype phrases, trademark infringement, material accuracy, and factual numeric claims.
-- **Flexible Execution Modes**: Run with `--dry-run` out of the box (no API keys required), or plug in Anthropic / OpenAI keys for live LLM generation and image rendering.
+- **Full-Stack Web App & API (`server.py`)**: FastAPI + Uvicorn server serving the interactive dashboard (`index.html`, `style.css`, `app.js`) and REST endpoints (`/api/health`, `/api/products`, `/api/generate`, `/api/check`, `/api/rules`).
+- **Standalone Static Support**: Opens cleanly via `file://` or static hosts too, powered by a matching client-side 8-point QA evaluator.
+- **Multi-Provider LLM Pipeline (`workflow/llm.py`)**: Supports **Anthropic** (`claude-sonnet-4-5`), **OpenAI** (`gpt-4o-mini` + `gpt-image-1`), **local Ollama** (`OLLAMA_BASE_URL`), or deterministic fact-grounded **`--dry-run`** mode with zero API keys required.
+- **8-Point Automated QA Matrix (`workflow/quality_check.py`)**: Real-time verification of JSON structure, description word limits, caption limits, banned hype phrases, trademark watchlists, material accuracy, factual number consistency, and image-prompt text restrictions.
+- **Interactive Dashboard Features**:
+  - Live KPI metrics (`Total Products`, `Pass Rate`, `Quality Checks`, `Compliance Status`)
+  - Product selector tabs, **Add Product** modal, and **Regenerate & Check** action
+  - **Live Compliance Sandbox** with per-product fact checking
+  - **1-Click Export QA Report (JSON)** and dark/light theme switcher
 
 ---
 
-## 🔍 Quality Checks Matrix
+## 🔍 8-Point Quality Checks Matrix
 
 | Check | What It Validates |
 |---|---|
-| `structure` | Missing fields in the model's JSON structure |
-| `description_length` | Description within allowed word range (e.g. 40–90 words) |
-| `caption_limits` | Character length, maximum allowed hashtags, exclamation counts |
-| `banned_phrases` | Eliminates risky hype claims (*"guaranteed"*, *"100%"*, *"life-changing"*, etc.) |
-| `trademark_risk` | Detects unauthorized third-party trademark mentions from watchlist |
-| `material_accuracy` | Verifies cited materials strictly match factual specifications |
-| `numbers_match_facts` | Ensures all numerical claims (measurements, prices, etc.) match facts |
-| `image_prompt_no_text` | Flags prompts requesting embedded text inside generated imagery |
+| `structure` | All required fields (`description`, `captions`, `ad_concepts`, `image_prompt`) present |
+| `description_length` | Description within allowed word range (40–90 words) |
+| `caption_limits` | Character limit (≤ 220), max hashtags (≤ 5), max exclamations (≤ 1) |
+| `banned_phrases` | Blocks hype claims (*"guaranteed"*, *"100%"*, *"life-changing"*, etc.) |
+| `trademark_risk` | Flags unauthorized third-party brand mentions from watchlist |
+| `material_accuracy` | Ensures cited materials exist in the product's factual specs |
+| `numbers_match_facts` | Verifies every numeric claim matches the product specification |
+| `image_prompt_no_text` | Rejects prompts asking for embedded text/logos inside images |
 
 ---
 
-## 🚀 Quick Setup & Installation
+## 🚀 Local Setup & Verification
 
-### 1. Clone the Repository
+### 1. Clone & Install Dependencies
 ```bash
 git clone https://github.com/Ishanabrol1/customer_deliquency_risk_modelling.git
 cd customer_deliquency_risk_modelling
-```
-
-### 2. Set Up Virtual Environment & Dependencies
-```bash
 python -m venv .venv
-# On Windows:
+
+# Windows:
 .venv\Scripts\activate
-# On macOS/Linux:
+# macOS / Linux:
 source .venv/bin/activate
 
 pip install -r requirements.txt
 ```
 
-### 3. Configure Environment Variables (Optional)
+### 2. Run Automated Tests
 ```bash
-cp .env.example .env
-```
-Edit `.env` with your API keys:
-```env
-ANTHROPIC_API_KEY=your_anthropic_api_key
-OPENAI_API_KEY=your_openai_api_key
-LLM_MODEL=claude-sonnet-5-5
-IMAGE_MODEL=gpt-image-1
+pytest -v
 ```
 
----
-
-## 💻 Running the Pipeline
-
-### Run Without API Keys (Dry-Run Mode)
+### 3. Run the CLI Pipeline
 ```bash
+# Dry-run mode (no API key needed)
 python run.py --dry-run
-```
-*Note: If no API key is detected in `.env`, the script automatically defaults to dry-run mode safely.*
 
-### Run with Live LLM Generation
-```bash
+# Live LLM generation (configure .env from .env.example first)
 python run.py
+
+# Target a single product or include image generation
+python run.py --product tote-001 --images
 ```
 
-### Generate Copy & Images
+### 4. Launch the Web Dashboard & API Server
 ```bash
-python run.py --images
+uvicorn server:app --host 0.0.0.0 --port 8000
 ```
-
-### Target a Single Product
-```bash
-python run.py --product tote-001
-```
+Open `http://localhost:8000` in your browser (`http://localhost:8000/docs` for Swagger API docs).
 
 ---
 
-## 🖥️ Interactive Web Dashboard
+## ☁️ Deployment Options
 
-To launch the visual dashboard, open `index.html` in your browser:
+Ready-to-use deployment manifests are included for all major platforms:
 
-```powershell
-Start-Process index.html
-```
-
-Features included:
-- **Product Overview & Fact Sheet**: Specs, approved materials, colorways, and price.
-- **Copy Deliverables**: 1-click clipboard copy for descriptions, 3 caption angles, and ad copy.
-- **AI Visuals**: Generated studio product photos displayed alongside image generation prompts.
-- **QA Matrix Inspector**: Real-time pass/fail indicators for all 8 compliance criteria.
-- **Brand Rules Modal**: Interactive viewer for brand tone, guidelines, and limits.
-- **Live Compliance Sandbox**: Type or paste custom copy to test against brand rules in real time.
+- **Render (`render.yaml`)**: Connect the repository on Render; it auto-detects `render.yaml`, installs `requirements.txt`, starts `uvicorn server:app --host 0.0.0.0 --port $PORT`, and monitors `/api/health`.
+- **Railway / Heroku (`Procfile`)**: Uses `web: uvicorn server:app --host 0.0.0.0 --port ${PORT:-8000}`.
+- **Docker (`Dockerfile`)**:
+  ```bash
+  docker build -t demo-atelier-qa .
+  docker run -p 8000:8000 demo-atelier-qa
+  ```
+- **Vercel (`vercel.json` + `api/index.py`)**: Serves static assets directly and routes `/api/*` to the FastAPI ASGI serverless function.
 
 ---
 
 ## 📂 Project Structure
 
 ```text
+├── api/index.py                 # Vercel Python ASGI entrypoint
 ├── data/
 │   ├── products.json            # Product catalog & factual specifications
 │   └── brand_rules.json         # Compliance limits, banned phrases, watchlists
-├── docs/
-│   └── EXPERIMENTS.md           # Prompt versioning & experiment notes
-├── images/                      # Generated studio product photography assets
-│   ├── tote-001.jpg
-│   ├── sandal-002.jpg
-│   └── scarf-003.jpg
-├── outputs/                     # Generated JSON records & run summary
-│   ├── sandal-002.json
-│   ├── scarf-003.json
-│   ├── tote-001.json
-│   └── summary.md
-├── prompts/                     # System prompts & product content templates
-│   ├── system.md
-│   └── product_content.md
+├── docs/EXPERIMENTS.md          # Prompt versioning & experiment notes
+├── images/                      # Studio product photography assets
+├── outputs/                     # Generated JSON records & run summaries
+├── prompts/                     # System & product content prompt templates
+├── tests/test_pipeline.py       # Pytest suite (pipeline, QA checks & API)
 ├── workflow/                    # Core Python pipeline modules
-│   ├── __init__.py
-│   ├── generate.py              # Prompt construction & JSON parsing
-│   ├── image_gen.py             # Image generation wrapper
-│   ├── llm.py                   # Anthropic LLM API integration
-│   └── quality_check.py         # 8-point rule evaluation engine
-├── .env.example                 # Environment configuration template
-├── .gitignore                   # Git ignore file (protects API keys & outputs)
-├── app.js                       # Frontend dashboard controller & sandbox
-├── index.html                   # Modern glassmorphism web dashboard
-├── requirements.txt             # Project dependencies
-├── run.py                       # CLI execution entry point
-└── style.css                    # Luxury dark-theme design system
+│   ├── generate.py              # Prompt formatting & resilient JSON parser
+│   ├── image_gen.py             # Optional OpenAI image generator
+│   ├── llm.py                   # Multi-provider LLM wrapper (Anthropic/OpenAI/Ollama/dry-run)
+│   └── quality_check.py         # 8-point rule & snippet evaluation engine
+├── app.js                       # Interactive dashboard & client-side QA mirror
+├── Dockerfile                   # Container image definition
+├── index.html                   # Glassmorphism web dashboard
+├── Procfile                     # Railway / Heroku process definition
+├── render.yaml                  # Render Blueprint config
+├── requirements.txt             # Python dependencies
+├── run.py                       # CLI pipeline entrypoint
+├── server.py                    # FastAPI web & API server
+├── style.css                    # Dark/Light design system
+└── vercel.json                  # Vercel routing & Python runtime config
 ```
 
 ---

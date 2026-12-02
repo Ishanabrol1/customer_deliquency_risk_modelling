@@ -997,6 +997,75 @@ body {
   transform: scale(1.04);
 }
 
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 0.78rem;
+}
+
+.sandbox-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sandbox-select-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.sandbox-select {
+  background: var(--bg-card-solid);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  outline: none;
+}
+
+.product-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-field label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.form-field input {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  color: var(--text-main);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.form-field input:focus {
+  border-color: var(--accent-primary);
+}
+
+.form-actions {
+  margin-top: 6px;
+}
+
 /* Responsive Media Queries */
 @media (max-width: 1200px) {
   .showcase-grid {
