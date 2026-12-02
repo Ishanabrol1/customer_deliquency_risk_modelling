@@ -25,6 +25,12 @@
       </button>
 
       <div class="header-actions">
+        <button id="btnOpenAiCtrlI" class="btn btn-ai" type="button" title="Open Customer AI Assistant (Ctrl+I)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+          </svg>
+          AI Assistant <kbd class="kbd-hint">Ctrl+I</kbd>
+        </button>
         <button id="btnAddProduct" class="btn btn-primary" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -132,6 +138,29 @@
           </svg>
         </div>
       </button>
+    </section>
+
+    <!-- Material Search & Product Selection Bar -->
+    <section class="search-filter-panel" aria-label="Material & Catalog Search">
+      <div class="search-row">
+        <div class="search-input-wrap">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="search-icon">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="search"
+            id="materialSearchInput"
+            placeholder="Search different materials (e.g. leather, silk, suede, cotton, rubber) or product specs..."
+            autocomplete="off"
+          />
+          <button type="button" id="btnClearSearch" class="btn btn-secondary btn-sm" style="display:none;">Clear</button>
+        </div>
+        <span class="search-count-badge" id="searchCountBadge">Showing 3 of 3 products</span>
+      </div>
+      <div class="material-filter-row" id="materialFilterChips" role="group" aria-label="Filter by material">
+        <!-- Dynamically rendered material filter buttons -->
+      </div>
     </section>
 
     <!-- Controls & Product Selection Bar -->
@@ -467,6 +496,84 @@
         <p id="lightboxPrompt" class="prompt-text" style="margin:0;"></p>
       </div>
     </div>
+  </div>
+
+  <!-- Customer AI Assistant Modal (Triggered via Ctrl+I or Header Button) -->
+  <div class="modal-overlay" id="aiAssistantModal">
+    <div class="modal-content" style="max-width: 680px;">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <h3>Aurelia Customer AI Assistant</h3>
+          <span class="brand-badge">Ctrl + I</span>
+        </div>
+        <button type="button" class="close-modal-btn" id="closeAiModalBtn" aria-label="Close AI assistant">&times;</button>
+      </div>
+
+      <div class="ai-mode-tabs">
+        <button type="button" class="tab-btn active" id="aiTabEnquiry">Customer Enquiry Helper</button>
+        <button type="button" class="tab-btn" id="aiTabDraft">AI Copy &amp; Description Generator</button>
+      </div>
+
+      <div class="ai-quick-prompts">
+        <button type="button" class="btn btn-secondary btn-sm ai-chip-btn" data-ai-prompt="Does the Marlowe Leather Tote fit a 13-inch laptop?">Does tote fit 13-inch laptop?</button>
+        <button type="button" class="btn btn-secondary btn-sm ai-chip-btn" data-ai-prompt="Which products are made with silk or suede?">Find silk or suede items</button>
+        <button type="button" class="btn btn-secondary btn-sm ai-chip-btn" data-ai-prompt="Show me products under $100">Items under $100</button>
+        <button type="button" class="btn btn-secondary btn-sm ai-chip-btn" data-ai-prompt="Write a warm compliant description using verified product facts">Draft compliant copy</button>
+      </div>
+
+      <form id="aiAssistForm" class="ai-assist-form">
+        <textarea id="aiAssistInput" rows="3" placeholder="Press Ctrl+I anytime to open AI — ask a customer enquiry, search materials, or request compliant copy..."></textarea>
+        <div class="ai-assist-actions">
+          <button type="submit" class="btn btn-ai" id="aiAssistSubmitBtn">Ask Aurelia AI</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="aiSendToSandboxBtn" style="display:none;">Send Result to Sandbox</button>
+        </div>
+      </form>
+
+      <div class="ai-assist-output" id="aiAssistOutput">
+        <div style="font-size: 0.85rem; color: var(--text-dim);">Ask a question or pick a quick prompt above.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Customer Enquiry Support Bot -->
+  <div class="bot-widget" id="botWidget">
+    <div class="bot-panel" id="botPanel" aria-hidden="true">
+      <div class="bot-header">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="status-dot" style="background:var(--success);"></span>
+          <div>
+            <div style="font-weight:700; font-size:0.9rem;">Aurelia Concierge Bot</div>
+            <div style="font-size:0.72rem; color:var(--text-muted);">Instant customer enquiry assistant</div>
+          </div>
+        </div>
+        <button type="button" class="close-modal-btn" id="botCloseBtn" aria-label="Close bot">&times;</button>
+      </div>
+
+      <div class="bot-messages" id="botMessages">
+        <div class="bot-msg assistant">
+          Hi! I'm the <strong>Aurelia Concierge Bot</strong>. Ask me about product materials (leather, silk, suede), laptop fit, heel height, sizing, colors, or pricing — or press <strong>Ctrl+I</strong> anytime for the AI Assistant.
+        </div>
+      </div>
+
+      <div class="bot-quick-row">
+        <button type="button" class="pill pill-btn bot-quick-btn" data-bot-q="Does the tote fit a 13-inch laptop?">13-inch laptop fit?</button>
+        <button type="button" class="pill pill-btn bot-quick-btn" data-bot-q="Show items under $100">Under $100</button>
+        <button type="button" class="pill pill-btn bot-quick-btn" data-bot-q="Which items use silk or suede?">Silk / Suede</button>
+        <button type="button" class="pill pill-btn bot-quick-btn" data-bot-q="What is your quality & return policy?">Quality &amp; Returns</button>
+      </div>
+
+      <form id="botForm" class="bot-input-row">
+        <input type="text" id="botInput" placeholder="Ask a customer enquiry..." autocomplete="off" required />
+        <button type="submit" class="btn btn-primary btn-sm">Send</button>
+      </form>
+    </div>
+
+    <button type="button" class="bot-fab" id="botToggleBtn" title="Open Customer Enquiry Bot">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+      <span>Customer Bot</span>
+    </button>
   </div>
 
   <!-- Toast Container -->

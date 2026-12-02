@@ -105,3 +105,26 @@ def test_fastapi_endpoints():
     html = client.get("/")
     assert html.status_code == 200
     assert "Aurelia Commerce AI" in html.text
+
+    # Material search & query filtering
+    silk_res = client.get("/api/products?material=silk")
+    assert silk_res.status_code == 200
+    assert len(silk_res.json()["products"]) == 1
+    assert silk_res.json()["products"][0]["id"] == "scarf-003"
+
+    q_res = client.get("/api/products?q=laptop")
+    assert q_res.status_code == 200
+    assert any(p["id"] == "tote-001" for p in q_res.json()["products"])
+
+    # Customer Enquiry Bot endpoint
+    chat_res = client.post("/api/chat", json={"message": "Which products use silk?", "product_id": "tote-001"})
+    assert chat_res.status_code == 200
+    assert "Aria Printed Silk Scarf" in chat_res.json()["reply"]
+
+    # Ctrl+I Customer AI Assistant endpoint
+    assist_res = client.post(
+        "/api/ai-assist",
+        json={"prompt": "Draft compliant copy", "product_id": "tote-001", "mode": "draft"},
+    )
+    assert assist_res.status_code == 200
+    assert assist_res.json()["qa"]["passed"] is True

@@ -117,6 +117,8 @@ const DEFAULT_PRODUCTS = [
 let productsState = [];
 let currentProductIndex = 0;
 let apiAvailable = false;
+let searchQuery = "";
+let selectedMaterialFilter = "all";
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -259,6 +261,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   initThemeToggle();
   initCopyButtons();
   initSandbox();
+  initMaterialSearch();
+  initAiAssistant();
+  initCustomerBot();
   initActions();
   await hydrateFromBackendOrFallback();
 });
@@ -290,11 +295,107 @@ async function hydrateFromBackendOrFallback() {
   renderAll();
 }
 
+function getFilteredProducts() {
+  return productsState
+    .map((prod, idx) => ({ prod, idx }))
+    .filter(({ prod }) => {
+      const matMatch =
+        selectedMaterialFilter === "all" ||
+        (prod.materials || []).some((m) =>
+          m.toLowerCase().includes(selectedMaterialFilter.toLowerCase())
+        );
+      if (!matMatch) return false;
+      if (!searchQuery.trim()) return true;
+      const needle = searchQuery.trim().toLowerCase();
+      const blob = [
+        prod.id,
+        prod.name,
+        prod.category,
+        ...(prod.materials || []),
+        ...(prod.colors || []),
+        ...(prod.features || []),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return blob.includes(needle);
+    });
+}
+
+function renderMaterialFilterChips() {
+  const container = document.getElementById("materialFilterChips");
+  if (!container) return;
+
+  const baseMats = new Set();
+  productsState.forEach((p) => {
+    (p.materials || []).forEach((m) => {
+      const clean = m.trim().toLowerCase();
+      if (clean) baseMats.add(clean);
+    });
+  });
+
+  // Also offer quick root material keywords when present (e.g. leather, cotton, rubber)
+  const quickRoots = ["leather", "cotton", "suede", "rubber", "silk", "wool", "cashmere", "linen"];
+  quickRoots.forEach((root) => {
+    if (
+      Array.from(baseMats).some((m) => m.includes(root)) &&
+      !baseMats.has(root)
+    ) {
+      baseMats.add(root);
+    }
+  });
+
+  const ordered = ["all", ...Array.from(baseMats).sort()];
+  container.innerHTML = ordered
+    .map(
+      (mat) => `
+      <button
+        type="button"
+        class="material-chip ${selectedMaterialFilter === mat ? "active" : ""}"
+        data-mat-filter="${escapeHtml(mat)}"
+      >
+        ${mat === "all" ? "All Materials" : escapeHtml(mat)}
+      </button>
+    `
+    )
+    .join("");
+
+  container.querySelectorAll("[data-mat-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedMaterialFilter = btn.getAttribute("data-mat-filter") || "all";
+      renderAll();
+      const filtered = getFilteredProducts();
+      if (filtered.length > 0 && !filtered.some((x) => x.idx === currentProductIndex)) {
+        loadProduct(filtered[0].idx);
+        renderProductTabs();
+      }
+    });
+  });
+}
+
 function renderAll() {
   updateTopMetrics();
+  renderMaterialFilterChips();
   renderProductTabs();
   populateSandboxProductSelector();
-  loadProduct(Math.min(currentProductIndex, Math.max(productsState.length - 1, 0)));
+
+  const filtered = getFilteredProducts();
+  const countBadge = document.getElementById("searchCountBadge");
+  if (countBadge) {
+    countBadge.textContent = `Showing ${filtered.length} of ${productsState.length} products`;
+  }
+
+  const clearBtn = document.getElementById("btnClearSearch");
+  if (clearBtn) {
+    clearBtn.style.display =
+      searchQuery.trim() || selectedMaterialFilter !== "all" ? "inline-flex" : "none";
+  }
+
+  if (filtered.length > 0) {
+    const targetIdx = filtered.some((x) => x.idx === currentProductIndex)
+      ? currentProductIndex
+      : filtered[0].idx;
+    loadProduct(targetIdx);
+  }
 }
 
 function updateTopMetrics() {
@@ -324,7 +425,25 @@ function renderProductTabs() {
   const container = document.getElementById("productTabs");
   container.innerHTML = "";
 
-  productsState.forEach((prod, idx) => {
+  const filtered = getFilteredProducts();
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div style="display:flex; align-items:center; gap:10px; font-size:0.84rem; color:var(--text-muted);">
+        <span>No products matched that material/search filter.</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnResetNoMatch">Reset Search</button>
+      </div>
+    `;
+    document.getElementById("btnResetNoMatch")?.addEventListener("click", () => {
+      searchQuery = "";
+      selectedMaterialFilter = "all";
+      const inp = document.getElementById("materialSearchInput");
+      if (inp) inp.value = "";
+      renderAll();
+    });
+    return;
+  }
+
+  filtered.forEach(({ prod, idx }) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `tab-btn ${idx === currentProductIndex ? "active" : ""}`;
@@ -1033,5 +1152,327 @@ function initSandbox() {
   document.getElementById("presetClearBtn")?.addEventListener("click", () => {
     input.value = "";
     runSandbox();
+  });
+}
+
+// Material Search & Filtering
+function initMaterialSearch() {
+  const input = document.getElementById("materialSearchInput");
+  const clearBtn = document.getElementById("btnClearSearch");
+
+  input?.addEventListener("input", () => {
+    searchQuery = input.value;
+    renderAll();
+  });
+
+  clearBtn?.addEventListener("click", () => {
+    searchQuery = "";
+    selectedMaterialFilter = "all";
+    if (input) input.value = "";
+    renderAll();
+    showToast("Cleared material & search filters");
+  });
+}
+
+function selectProductById(productId) {
+  const idx = productsState.findIndex((p) => p.id === productId);
+  if (idx === -1) return;
+  searchQuery = "";
+  selectedMaterialFilter = "all";
+  const searchInp = document.getElementById("materialSearchInput");
+  if (searchInp) searchInp.value = "";
+  currentProductIndex = idx;
+  renderAll();
+  showToast(`Viewing ${productsState[idx].name}`);
+}
+
+function answerCustomerEnquiryClient(message) {
+  const q = message.toLowerCase().trim();
+  const active = productsState[currentProductIndex] || productsState[0];
+  const capMatch = q.match(/(?:under|below|less than|<)\s*\$?\s*(\d+)/);
+  if (capMatch) {
+    const cap = Number(capMatch[1]);
+    const under = productsState.filter((p) => Number(p.price_usd) <= cap);
+    return {
+      reply: under.length
+        ? `Items at or under $${cap}: ${under.map((p) => `${p.name} ($${p.price_usd})`).join(", ")}.`
+        : `No items are under $${cap}.`,
+      matched_products: under,
+      suggested_prompts: ["Which items use silk or suede?", "Does the tote fit a 13-inch laptop?"],
+      provider: "standalone-concierge",
+    };
+  }
+
+  const mats = BRAND_RULES.materials_vocab.filter((m) =>
+    new RegExp(`\\b${escapeRegExp(m)}\\b`, "i").test(q)
+  );
+  if (mats.length) {
+    const matches = productsState.filter((p) =>
+      mats.some((m) => (p.materials || []).some((pm) => pm.toLowerCase().includes(m)))
+    );
+    return {
+      reply: matches.length
+        ? `Products featuring ${mats.join(", ")}: ${matches.map((p) => `${p.name} ($${p.price_usd} — ${(p.materials || []).join(", ")})`).join("; ")}.`
+        : `No current catalog items use ${mats.join(", ")}.`,
+      matched_products: matches,
+      suggested_prompts: ["Show items under $100", "What is your quality policy?"],
+      provider: "standalone-concierge",
+    };
+  }
+
+  const matched = productsState.filter((p) => {
+    const blob = [p.id, p.name, p.category, ...(p.materials || []), ...(p.colors || []), ...(p.features || [])]
+      .join(" ")
+      .toLowerCase();
+    return q.split(/\s+/).some((tok) => tok.length >= 3 && blob.includes(tok));
+  });
+  const target = matched[0] || active;
+  return {
+    reply: target
+      ? `${target.name} (#${target.id}) is $${target.price_usd}. Materials: ${(target.materials || []).join(", ")}. Colors: ${(target.colors || []).join(", ")}. Specs: ${(target.features || []).join(", ")}.`
+      : "Ask about any product's materials, sizing, colors, or price.",
+    matched_products: matched.length ? matched.slice(0, 3) : target ? [target] : [],
+    suggested_prompts: ["Show items under $100", "Which products use silk?"],
+    provider: "standalone-concierge",
+  };
+}
+
+// Ctrl+I Customer AI Assistant
+function initAiAssistant() {
+  const modal = document.getElementById("aiAssistantModal");
+  const openBtn = document.getElementById("btnOpenAiCtrlI");
+  const closeBtn = document.getElementById("closeAiModalBtn");
+  const tabEnquiry = document.getElementById("aiTabEnquiry");
+  const tabDraft = document.getElementById("aiTabDraft");
+  const form = document.getElementById("aiAssistForm");
+  const input = document.getElementById("aiAssistInput");
+  const output = document.getElementById("aiAssistOutput");
+  const sendToSandboxBtn = document.getElementById("aiSendToSandboxBtn");
+
+  let aiMode = "assist";
+  let lastResultText = "";
+
+  const openModal = () => {
+    modal?.classList.add("active");
+    setTimeout(() => input?.focus(), 60);
+  };
+
+  const setMode = (mode) => {
+    aiMode = mode;
+    tabEnquiry?.classList.toggle("active", mode === "assist");
+    tabDraft?.classList.toggle("active", mode === "draft");
+    if (input) {
+      input.placeholder =
+        mode === "draft"
+          ? "Describe the compliant product copy or announcement you want Aurelia AI to draft..."
+          : "Ask a customer enquiry (materials, laptop fit, pricing, care, policies)...";
+    }
+  };
+
+  openBtn?.addEventListener("click", openModal);
+  closeBtn?.addEventListener("click", () => modal?.classList.remove("active"));
+  modal?.addEventListener("click", (e) => {
+    if (e.target === modal) modal.classList.remove("active");
+  });
+
+  tabEnquiry?.addEventListener("click", () => setMode("assist"));
+  tabDraft?.addEventListener("click", () => setMode("draft"));
+
+  // Global Ctrl+I (or Cmd+I) shortcut opens Customer AI option
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "i") {
+      e.preventDefault();
+      if (modal?.classList.contains("active")) {
+        modal.classList.remove("active");
+      } else {
+        openModal();
+      }
+    } else if (e.key === "Escape" && modal?.classList.contains("active")) {
+      modal.classList.remove("active");
+    }
+  });
+
+  const runAssist = async (promptText) => {
+    const prompt = promptText.trim();
+    if (!prompt || !output) return;
+    const active = productsState[currentProductIndex];
+    output.innerHTML = `<div style="color:var(--text-muted);">Thinking...</div>`;
+    if (sendToSandboxBtn) sendToSandboxBtn.style.display = "none";
+
+    let data = null;
+    if (apiAvailable) {
+      try {
+        const res = await fetch("/api/ai-assist", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            prompt,
+            product_id: active?.id,
+            mode: aiMode,
+          }),
+        });
+        if (res.ok) data = await res.json();
+      } catch {
+        data = null;
+      }
+    }
+
+    if (!data) {
+      if (aiMode === "draft" && active) {
+        const draft = buildClientDryRunContent(active).description;
+        data = {
+          mode: "draft",
+          result_text: draft,
+          provider: "standalone-ai",
+        };
+      } else {
+        const ans = answerCustomerEnquiryClient(prompt);
+        data = {
+          mode: "enquiry",
+          result_text: ans.reply,
+          matched_products: ans.matched_products,
+          provider: ans.provider,
+        };
+      }
+    }
+
+    lastResultText = data.result_text || "";
+    const matchedHtml = (data.matched_products || [])
+      .map(
+        (mp) =>
+          `<button type="button" class="pill pill-btn ai-jump-prod" data-jump-id="${escapeHtml(mp.id)}">${escapeHtml(mp.name)} ($${escapeHtml(mp.price_usd)})</button>`
+      )
+      .join("");
+
+    output.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="color:var(--accent-primary-light); font-size:0.78rem; text-transform:uppercase;">Aurelia AI (${escapeHtml(data.provider || "ready")})</strong>
+        <button type="button" class="copy-btn" id="aiCopyOutputBtn">Copy</button>
+      </div>
+      <div>${escapeHtml(lastResultText)}</div>
+      ${matchedHtml ? `<div class="bot-product-links">${matchedHtml}</div>` : ""}
+    `;
+
+    document.getElementById("aiCopyOutputBtn")?.addEventListener("click", function () {
+      copyText(lastResultText, this);
+    });
+    output.querySelectorAll("[data-jump-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectProductById(btn.getAttribute("data-jump-id"));
+        modal?.classList.remove("active");
+      });
+    });
+
+    if (sendToSandboxBtn && lastResultText) {
+      sendToSandboxBtn.style.display = "inline-flex";
+    }
+  };
+
+  form?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    runAssist(input?.value || "");
+  });
+
+  document.querySelectorAll(".ai-chip-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = btn.getAttribute("data-ai-prompt") || "";
+      if (p.toLowerCase().includes("draft")) setMode("draft");
+      if (input) input.value = p;
+      runAssist(p);
+    });
+  });
+
+  sendToSandboxBtn?.addEventListener("click", () => {
+    if (lastResultText) {
+      modal?.classList.remove("active");
+      loadSnippetIntoSandbox(lastResultText);
+      showToast("Sent AI output to Live Compliance Sandbox");
+    }
+  });
+}
+
+// Floating Customer Enquiry Concierge Bot
+function initCustomerBot() {
+  const panel = document.getElementById("botPanel");
+  const toggleBtn = document.getElementById("botToggleBtn");
+  const closeBtn = document.getElementById("botCloseBtn");
+  const form = document.getElementById("botForm");
+  const input = document.getElementById("botInput");
+  const messagesEl = document.getElementById("botMessages");
+
+  const setOpen = (open) => {
+    panel?.classList.toggle("open", open);
+    panel?.setAttribute("aria-hidden", String(!open));
+    if (open) setTimeout(() => input?.focus(), 60);
+  };
+
+  toggleBtn?.addEventListener("click", () => setOpen(!panel?.classList.contains("open")));
+  closeBtn?.addEventListener("click", () => setOpen(false));
+
+  const appendMsg = (role, htmlContent) => {
+    if (!messagesEl) return;
+    const div = document.createElement("div");
+    div.className = `bot-msg ${role}`;
+    div.innerHTML = htmlContent;
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  };
+
+  const askBot = async (question) => {
+    const q = question.trim();
+    if (!q) return;
+    appendMsg("user", escapeHtml(q));
+
+    const active = productsState[currentProductIndex];
+    let resp = null;
+    if (apiAvailable) {
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: q, product_id: active?.id }),
+        });
+        if (res.ok) resp = await res.json();
+      } catch {
+        resp = null;
+      }
+    }
+    if (!resp) {
+      resp = answerCustomerEnquiryClient(q);
+    }
+
+    const links = (resp.matched_products || [])
+      .map(
+        (mp) =>
+          `<button type="button" class="pill pill-btn" data-bot-jump="${escapeHtml(mp.id)}">${escapeHtml(mp.name)} ($${escapeHtml(mp.price_usd)})</button>`
+      )
+      .join("");
+
+    appendMsg(
+      "assistant",
+      `<div>${escapeHtml(resp.reply)}</div>${links ? `<div class="bot-product-links">${links}</div>` : ""}`
+    );
+
+    messagesEl?.querySelectorAll("[data-bot-jump]").forEach((btn) => {
+      if (btn.getAttribute("data-bound")) return;
+      btn.setAttribute("data-bound", "1");
+      btn.addEventListener("click", () => {
+        selectProductById(btn.getAttribute("data-bot-jump"));
+      });
+    });
+  };
+
+  form?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const val = input?.value || "";
+    if (input) input.value = "";
+    askBot(val);
+  });
+
+  document.querySelectorAll(".bot-quick-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const q = btn.getAttribute("data-bot-q") || "";
+      askBot(q);
+    });
   });
 }

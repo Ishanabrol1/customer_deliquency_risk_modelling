@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from workflow.assistant import answer_customer_enquiry, run_customer_ai_assist
 from workflow.generate import generate_content, load_json
 from workflow.llm import detect_provider
 from workflow.quality_check import check_copy_snippet, run_checks, summarize
@@ -59,6 +60,17 @@ class CreateProductRequest(BaseModel):
     colors: List[str] = Field(default_factory=list)
     features: List[str] = Field(default_factory=list)
     dry_run: Optional[bool] = None
+
+
+class CustomerChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+    product_id: Optional[str] = None
+
+
+class AiAssistRequest(BaseModel):
+    prompt: str = Field(..., min_length=1, max_length=2000)
+    product_id: Optional[str] = None
+    mode: str = Field(default="assist")
 
 
 def _get_rules() -> Dict[str, Any]:
@@ -164,14 +176,47 @@ def get_rules():
 
 
 @app.get("/api/products")
-def list_products():
+def list_products(q: Optional[str] = None, material: Optional[str] = None):
     rules = _get_rules()
     catalog = _get_catalog()
-    records = [_load_or_build_record(p, rules) for p in catalog]
+    all_records = [_load_or_build_record(p, rules) for p in catalog]
+
+    available_materials = sorted(
+        {m.strip().lower() for r in all_records for m in r.get("materials", []) if m.strip()}
+    )
+
+    records = all_records
+    if material and material.strip().lower() != "all":
+        mat_q = material.strip().lower()
+        records = [
+            r
+            for r in records
+            if any(mat_q in m.lower() for m in r.get("materials", []))
+        ]
+
+    if q and q.strip():
+        needle = q.strip().lower()
+        records = [
+            r
+            for r in records
+            if needle
+            in " ".join(
+                [
+                    str(r.get("id", "")),
+                    str(r.get("name", "")),
+                    str(r.get("category", "")),
+                    " ".join(r.get("materials", [])),
+                    " ".join(r.get("colors", [])),
+                    " ".join(r.get("features", [])),
+                ]
+            ).lower()
+        ]
+
     total_checks = sum(r["summary"]["total"] for r in records)
     passed_checks = sum(r["summary"]["passed"] for r in records)
     return {
         "active_provider": detect_provider(),
+        "available_materials": available_materials,
         "metrics": {
             "total_products": len(records),
             "total_checks": total_checks,
@@ -181,6 +226,26 @@ def list_products():
         },
         "products": records,
     }
+
+
+@app.post("/api/chat")
+def customer_chat_endpoint(req: CustomerChatRequest):
+    rules = _get_rules()
+    catalog = _get_catalog()
+    return answer_customer_enquiry(req.message, catalog, rules, current_product_id=req.product_id)
+
+
+@app.post("/api/ai-assist")
+def ai_assist_endpoint(req: AiAssistRequest):
+    rules = _get_rules()
+    catalog = _get_catalog()
+    return run_customer_ai_assist(
+        req.prompt,
+        catalog,
+        rules,
+        product_id=req.product_id,
+        mode=req.mode,
+    )
 
 
 @app.post("/api/generate")
