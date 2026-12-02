@@ -3,431 +3,298 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aurelia Commerce AI — Content Generation &amp; Brand QA Studio</title>
-  <meta name="description" content="Aurelia Commerce AI: automated product marketing generation pipeline with 8-point brand compliance quality assurance.">
+  <title>Aurelia Commerce AI</title>
+  <meta name="description" content="Aurelia Commerce AI — minimal merchandising copy and compliance studio.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <div class="app-container">
-    <!-- Top Navigation Header -->
-    <header class="top-header">
-      <button type="button" class="brand-wrapper brand-home-btn" id="btnBrandHome" title="Reset to overview">
-        <div class="brand-icon-box">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
-          </svg>
-        </div>
-        <div class="brand-info">
-          <h1>Aurelia Commerce AI <span class="brand-badge">Studio v1.1</span></h1>
-          <p>E-Commerce Content Generation &amp; 8-Point Brand Compliance QA</p>
-        </div>
+  <!-- Slim Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand-link" id="btnBrandHome" title="Reset view">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2.5L21 12L12 21.5L3 12L12 2.5Z" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M12 7L16.5 12L12 17L7.5 12L12 7Z" stroke="currentColor" stroke-width="1.35" opacity="0.55"/>
+          <circle cx="12" cy="12" r="1.4" fill="currentColor"/>
+        </svg>
+        <span class="brand-name">Aurelia Commerce AI</span>
       </button>
 
-      <div class="header-actions">
-        <button id="btnOpenAiCtrlI" class="btn btn-ai" type="button" title="Open Customer AI Assistant (Ctrl+I)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+      <nav class="topbar-actions" aria-label="Workspace actions">
+        <button id="btnOpenAiCtrlI" class="cmd-trigger" type="button" title="Command AI (Ctrl+I)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M12 3v3M12 18v3M3 12h3M18 12h3M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1M17.7 6.3l-2.1 2.1M8.4 15.6l-2.1 2.1"/>
+            <circle cx="12" cy="12" r="2.2"/>
           </svg>
-          AI Assistant <kbd class="kbd-hint">Ctrl+I</kbd>
+          <span>Assistant</span>
+          <kbd class="kbd-chip">^I</kbd>
         </button>
-        <button id="btnAddProduct" class="btn btn-primary" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          Add Product
-        </button>
-        <button id="btnRunAll" class="btn btn-secondary" type="button" title="Run AI generation & 8-point QA across all products">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-          </svg>
-          Run All QA
-        </button>
-        <button id="btnExportReport" class="btn btn-secondary" type="button" title="Download QA & Copy Report (JSON)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          Export JSON
-        </button>
-        <button id="btnExportMarkdown" class="btn btn-secondary" type="button" title="Download Summary Report (Markdown)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-          </svg>
-          Export MD
-        </button>
-        <button id="btnBrandRules" class="btn btn-secondary" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-          </svg>
-          Brand Rules
-        </button>
-        <button id="btnJumpPlugins" class="btn btn-secondary" type="button" title="Jump to connected Storefront, SEO & Runtime Plugins">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 2v6M6 8h12M8 8v5a4 4 0 0 0 8 0V8M12 17v5"></path>
-          </svg>
-          Plugins <span class="brand-badge" id="headerPluginsCount">5</span>
-        </button>
-        <button id="themeToggleBtn" class="btn btn-icon" type="button" title="Toggle Dark/Light Mode" aria-label="Toggle theme">
-          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="5"></circle>
-            <line x1="12" y1="1" x2="12" y2="3"></line>
-            <line x1="12" y1="21" x2="12" y2="23"></line>
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-            <line x1="1" y1="12" x2="3" y2="12"></line>
-            <line x1="21" y1="12" x2="23" y2="12"></line>
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-          </svg>
-        </button>
-      </div>
-    </header>
 
-    <!-- Clickable Metrics Row -->
-    <section class="metrics-row" aria-label="Key Performance Indicators">
-      <button type="button" class="metric-card clickable-card" id="cardTotalProducts" title="Click to add a new product">
-        <div class="metric-content">
-          <span class="label">Total Products</span>
-          <div class="metric-value" id="statTotalProducts">3</div>
-          <div class="metric-sub" id="statTotalProductsSub">Click to add item +</div>
-        </div>
-        <div class="metric-icon-wrap">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+        <button id="btnJumpPlugins" class="nav-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <rect x="4" y="4" width="6.5" height="6.5" rx="1"/>
+            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/>
+            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/>
+            <path d="M16.75 13.5v6.5M13.5 16.75h6.5"/>
           </svg>
-        </div>
+          <span>Plugins</span>
+          <span class="nav-count" id="headerPluginsCount">5</span>
+        </button>
+
+        <button id="btnBrandRules" class="nav-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M12 3l7.5 3.2v5.6c0 4.6-3.1 8.3-7.5 9.7-4.4-1.4-7.5-5.1-7.5-9.7V6.2L12 3z"/>
+            <path d="M9.2 12.2l1.9 1.9 3.8-4"/>
+          </svg>
+          <span>Rules</span>
+        </button>
+
+        <button id="btnExportReport" class="nav-btn" type="button" title="Export JSON">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M12 4v10M8.5 10.5L12 14l3.5-3.5M5 17.5v1.5h14v-1.5"/>
+          </svg>
+          <span>JSON</span>
+        </button>
+
+        <button id="btnExportMarkdown" class="nav-btn" type="button" title="Export Markdown">
+          <span>MD</span>
+        </button>
+
+        <button id="btnRunAll" class="nav-btn" type="button" title="Verify catalog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M4.5 12a7.5 7.5 0 0 1 13-5.1M19.5 12a7.5 7.5 0 0 1-13 5.1"/>
+            <path d="M17.5 3.8v3.3h-3.3M6.5 20.2v-3.3h3.3"/>
+          </svg>
+          <span>Verify</span>
+        </button>
+
+        <button id="btnAddProduct" class="btn-solid" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>New Item</span>
+        </button>
+
+        <button id="themeToggleBtn" class="icon-btn" type="button" title="Switch theme" aria-label="Toggle theme">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <circle cx="12" cy="12" r="5"/>
+            <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/>
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Minimalist Stat Strip -->
+    <section class="stat-strip" aria-label="Catalog Summary">
+      <button type="button" class="stat-cell" id="cardTotalProducts">
+        <span class="stat-kicker">Catalog</span>
+        <span class="stat-num" id="statTotalProducts">3</span>
+        <span class="stat-note" id="statTotalProductsSub">Items</span>
       </button>
 
-      <button type="button" class="metric-card clickable-card" id="cardPassRate" title="Click to jump to QA Matrix">
-        <div class="metric-content">
-          <span class="label">Pass Rate</span>
-          <div class="metric-value" id="statPassRate">100%</div>
-          <div class="metric-sub" id="statPassRateSub">0 compliance errors</div>
-        </div>
-        <div class="metric-icon-wrap success">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-            <polyline points="22 4 12 14.01 9 11.01"></polyline>
-          </svg>
-        </div>
+      <button type="button" class="stat-cell" id="cardPassRate">
+        <span class="stat-kicker">Pass Rate</span>
+        <span class="stat-num" id="statPassRate">100%</span>
+        <span class="stat-note" id="statPassRateSub">0 errors</span>
       </button>
 
-      <button type="button" class="metric-card clickable-card" id="cardQualityChecks" title="Click to view Brand Rules">
-        <div class="metric-content">
-          <span class="label">Quality Checks</span>
-          <div class="metric-value" id="statChecksPassed">24 / 24</div>
-          <div class="metric-sub">8 rules per item · View rules</div>
-        </div>
-        <div class="metric-icon-wrap cyan">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-          </svg>
-        </div>
+      <button type="button" class="stat-cell" id="cardQualityChecks">
+        <span class="stat-kicker">Checks</span>
+        <span class="stat-num" id="statChecksPassed">24 / 24</span>
+        <span class="stat-note">8 rules / SKU</span>
       </button>
 
-      <button type="button" class="metric-card clickable-card" id="cardComplianceStatus" title="Click to re-run QA on all products">
-        <div class="metric-content">
-          <span class="label">Compliance Status</span>
-          <div class="metric-value" style="font-size: 1.4rem; color: var(--success);" id="statCompliance">READY</div>
-          <div class="metric-sub" id="statComplianceSub">Click to re-verify all</div>
-        </div>
-        <div class="metric-icon-wrap amber">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="8" x2="12" y2="12"></line>
-            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-          </svg>
-        </div>
+      <button type="button" class="stat-cell" id="cardComplianceStatus">
+        <span class="stat-kicker">Status</span>
+        <span class="stat-num stat-status" id="statCompliance">READY</span>
+        <span class="stat-note" id="statComplianceSub">Verified</span>
       </button>
     </section>
 
-    <!-- Material Search & Product Selection Bar -->
-    <section class="search-filter-panel" aria-label="Material & Catalog Search">
-      <div class="search-row">
-        <div class="search-input-wrap">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="search-icon">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    <!-- Minimal Filter & Product Bar -->
+    <section class="catalog-bar" aria-label="Catalog Filter">
+      <div class="catalog-top-row">
+        <div class="material-filter-row" id="materialFilterChips" role="group" aria-label="Materials"></div>
+
+        <div class="search-field">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="M20 20l-3.5-3.5"/>
           </svg>
           <input
             type="search"
             id="materialSearchInput"
-            placeholder="Search different materials (e.g. leather, silk, suede, cotton, rubber) or product specs..."
+            placeholder="Search material or SKU..."
             autocomplete="off"
           />
-          <button type="button" id="btnClearSearch" class="btn btn-secondary btn-sm" style="display:none;">Clear</button>
+          <button type="button" id="btnClearSearch" class="micro-btn" style="display:none;">Clear</button>
+          <span class="count-tag" id="searchCountBadge">3 / 3</span>
         </div>
-        <span class="search-count-badge" id="searchCountBadge">Showing 3 of 3 products</span>
       </div>
-      <div class="material-filter-row" id="materialFilterChips" role="group" aria-label="Filter by material">
-        <!-- Dynamically rendered material filter buttons -->
+
+      <div class="product-strip">
+        <div class="product-tabs" id="productTabs" role="tablist"></div>
+
+        <div class="strip-tools">
+          <button id="btnRegenerateProduct" class="micro-action" type="button">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M4.5 12a7.5 7.5 0 0 1 13-5.1M19.5 12a7.5 7.5 0 0 1-13 5.1"/>
+              <path d="M17.5 3.8v3.3h-3.3M6.5 20.2v-3.3h3.3"/>
+            </svg>
+            <span>Regenerate</span>
+          </button>
+          <button type="button" class="status-pill" id="pipelineStatusBadge" title="Backend status">
+            <span class="status-dot"></span>
+            <span id="pipelineStatusText">Synced</span>
+          </button>
+        </div>
       </div>
     </section>
 
-    <!-- Controls & Product Selection Bar -->
-    <div class="controls-bar">
-      <div class="product-tabs" id="productTabs" role="tablist">
-        <!-- Dynamically rendered tabs -->
-      </div>
-
-      <div class="filter-group">
-        <button id="btnRegenerateProduct" class="btn btn-secondary btn-sm" type="button" title="Regenerate copy & re-run 8-point QA">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="23 4 23 10 17 10"></polyline>
-            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-          </svg>
-          Regenerate &amp; Check
+    <!-- Editorial 3-Column Studio Grid -->
+    <main class="studio-grid">
+      <!-- Left: Product Specimen -->
+      <section class="surface specimen-col" aria-label="Product">
+        <button type="button" class="specimen-media" id="btnPreviewHeroImg" title="Enlarge photo">
+          <img id="productImageDisplay" src="images/tote-001.jpg" alt="Product" />
+          <span class="media-tag" id="imageCategoryLabel">handbag</span>
         </button>
-        <button type="button" class="status-indicator clickable-pill" id="pipelineStatusBadge" title="Click to check live backend health">
-          <span class="status-dot"></span>
-          <span id="pipelineStatusText">Pipeline Synced</span>
-        </button>
-      </div>
-    </div>
 
-    <!-- Main Showcase Grid -->
-    <main class="showcase-grid">
-      <!-- Left Panel: Product Fact Sheet -->
-      <section class="panel-card" aria-label="Product Fact Sheet">
-        <div class="panel-header">
-          <span class="panel-title">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-              <line x1="3" y1="6" x2="21" y2="6"></line>
-              <path d="M16 10a4 4 0 0 1-8 0"></path>
-            </svg>
-            Product Facts
-          </span>
-          <button type="button" class="panel-badge clickable-pill" id="productCategoryBadge" title="Category spec">handbag</button>
+        <div class="specimen-head">
+          <div class="specimen-meta-row">
+            <button type="button" class="mono-link" id="productIdDisplay">#tote-001</button>
+            <button type="button" class="category-link" id="productCategoryBadge">handbag</button>
+          </div>
+          <div class="specimen-title-row">
+            <h1 id="productNameDisplay">Marlowe Leather Tote</h1>
+            <button type="button" class="price-link" id="productPriceDisplay">$120</button>
+          </div>
         </div>
 
-        <button type="button" class="product-media-card clickable-media" id="btnPreviewHeroImg" title="Click to enlarge studio photo">
-          <img id="productImageDisplay" src="images/tote-001.jpg" alt="Product visual" class="product-main-img" />
-          <div class="image-overlay-badge">
-            <span class="badge-dot"></span>
-            <span id="imageCategoryLabel">handbag</span>
-            <span style="opacity:0.7;">· Zoom</span>
+        <div class="spec-blocks">
+          <div class="spec-row">
+            <span class="spec-key">Materials</span>
+            <div class="tag-group" id="productMaterialsPills"></div>
           </div>
-        </button>
-
-        <div class="product-hero">
-          <button type="button" class="product-id-tag clickable-pill" id="productIdDisplay" title="Click to copy product ID">#tote-001</button>
-          <h2 id="productNameDisplay">Marlowe Leather Tote</h2>
-          <button type="button" class="price-tag clickable-price" id="productPriceDisplay" title="Click to test price in Sandbox">$120</button>
-        </div>
-
-        <div class="spec-list">
-          <div class="spec-item">
-            <label>Approved Materials <span class="hint-text">(click to test in sandbox)</span></label>
-            <div class="pill-container" id="productMaterialsPills"></div>
+          <div class="spec-row">
+            <span class="spec-key">Colors</span>
+            <div class="tag-group" id="productColorsPills"></div>
           </div>
-
-          <div class="spec-item">
-            <label>Available Colorways <span class="hint-text">(click to test in sandbox)</span></label>
-            <div class="pill-container" id="productColorsPills"></div>
-          </div>
-
-          <div class="spec-item">
-            <label>Product Features &amp; Specs <span class="hint-text">(click to test in sandbox)</span></label>
-            <ul class="features-check-list" id="productFeaturesList"></ul>
+          <div class="spec-row">
+            <span class="spec-key">Details</span>
+            <ul class="feature-list" id="productFeaturesList"></ul>
           </div>
         </div>
       </section>
 
-      <!-- Center Panel: AI Generated Deliverables -->
-      <section class="panel-card" aria-label="Generated Marketing Assets">
-        <div class="panel-header">
-          <span class="panel-title">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-            </svg>
-            Generated Copy &amp; Media
-          </span>
-          <button type="button" class="panel-badge clickable-pill" id="aiModeBadge" style="background: rgba(201,164,108,0.18); color: var(--accent-primary-light);" title="Click to regenerate">Merchandising Copy</button>
+      <!-- Center: Generated Merchandising Copy -->
+      <section class="surface copy-col" aria-label="Copy Studio">
+        <div class="surface-head">
+          <span class="surface-title">Copy Studio</span>
+          <button type="button" class="provider-tag" id="aiModeBadge">dry-run</button>
         </div>
 
-        <div class="deliverable-section">
-          <!-- Product Description -->
-          <div class="deliverable-card">
-            <div class="deliverable-top">
-              <span class="deliverable-label">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                </svg>
-                Long-form Description
-              </span>
-              <div class="btn-inline-group">
-                <button class="copy-btn" id="testDescSandboxBtn" type="button" title="Load into Live Compliance Sandbox">
-                  Test in Sandbox
-                </button>
-                <button class="copy-btn" id="copyDescBtn" type="button" data-target="descText">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
-                  Copy
+        <div class="copy-stack">
+          <article class="copy-block">
+            <div class="block-head">
+              <div class="block-label-row">
+                <span class="block-label">Description</span>
+                <button type="button" class="inline-meta" id="btnShowWordRule">
+                  <span id="descWordCount">0</span> words · 40–90
                 </button>
               </div>
-            </div>
-            <p class="prose-content" id="descText"></p>
-            <div class="meta-stats-row">
-              <span>Word count: <strong id="descWordCount">0</strong></span>
-              <button type="button" class="meta-badge clickable-pill" id="btnShowWordRule">Allowed: 40-90 words</button>
-            </div>
-          </div>
-
-          <!-- Social Media Captions -->
-          <div class="deliverable-card">
-            <div class="deliverable-top">
-              <span class="deliverable-label">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-                </svg>
-                Social Media Captions (3 Angles)
-              </span>
-            </div>
-            <div class="captions-stack" id="captionsStack"></div>
-          </div>
-
-          <!-- Ad Concepts -->
-          <div class="deliverable-card">
-            <div class="deliverable-top">
-              <span class="deliverable-label">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                </svg>
-                Paid Ad Campaign Concepts
-              </span>
-            </div>
-            <div class="captions-stack" id="adConceptsStack"></div>
-          </div>
-
-          <!-- Image Generation Prompt & Preview -->
-          <div class="deliverable-card">
-            <div class="deliverable-top">
-              <span class="deliverable-label">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                  <polyline points="21 15 16 10 5 21"></polyline>
-                </svg>
-                Product Photography &amp; AI Visual
-              </span>
-              <div class="btn-inline-group">
-                <button class="copy-btn" id="btnZoomPromptImg" type="button">Enlarge Photo</button>
-                <button class="copy-btn" id="copyPromptBtn" type="button" data-target="imagePromptText">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
-                  Copy Prompt
-                </button>
+              <div class="block-actions">
+                <button class="micro-btn" id="testDescSandboxBtn" type="button">Test</button>
+                <button class="micro-btn" id="copyDescBtn" type="button" data-target="descText">Copy</button>
               </div>
             </div>
-            <div class="image-preview-container">
-              <div class="prompt-split">
-                <button type="button" class="prompt-img-btn" id="promptImgBtn" title="Click to view full studio photograph">
-                  <img id="promptImagePreview" src="images/tote-001.jpg" alt="Product Photography Visual" class="prompt-result-img" />
-                </button>
-                <div class="image-prompt-box">
-                  <p class="prompt-text" id="imagePromptText"></p>
-                </div>
+            <p class="editorial-prose" id="descText"></p>
+          </article>
+
+          <article class="copy-block">
+            <div class="block-head">
+              <span class="block-label">Social Captions</span>
+            </div>
+            <div class="mini-list" id="captionsStack"></div>
+          </article>
+
+          <article class="copy-block">
+            <div class="block-head">
+              <span class="block-label">Campaign Concepts</span>
+            </div>
+            <div class="mini-list" id="adConceptsStack"></div>
+          </article>
+
+          <article class="copy-block">
+            <div class="block-head">
+              <span class="block-label">Visual Prompt</span>
+              <div class="block-actions">
+                <button class="micro-btn" id="btnZoomPromptImg" type="button">Preview</button>
+                <button class="micro-btn" id="copyPromptBtn" type="button" data-target="imagePromptText">Copy</button>
               </div>
             </div>
-          </div>
+            <div class="prompt-row">
+              <button type="button" class="thumb-btn" id="promptImgBtn" title="View photo">
+                <img id="promptImagePreview" src="images/tote-001.jpg" alt="Studio preview" />
+              </button>
+              <p class="prompt-copy" id="imagePromptText"></p>
+            </div>
+          </article>
         </div>
       </section>
 
-      <!-- Right Panel: Quality Checks -->
-      <section class="panel-card" id="qaMatrixSection" aria-label="Quality Checks Matrix">
-        <div class="panel-header">
-          <span class="panel-title">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-            </svg>
-            Automated QA Matrix
-          </span>
-          <button type="button" class="panel-badge clickable-pill" id="qaPanelBadge" style="background: var(--success-bg); color: var(--success);" title="Click to re-evaluate">8 / 8 Passing</button>
+      <!-- Right: Minimal 8-Point Compliance Ledger -->
+      <section class="surface qa-col" id="qaMatrixSection" aria-label="Compliance">
+        <div class="surface-head">
+          <span class="surface-title">Compliance</span>
+          <button type="button" class="qa-pill" id="qaPanelBadge">8 / 8</button>
         </div>
-
-        <p class="qa-helper-hint">Click any check row below to inspect its rule or test an example in the Sandbox.</p>
-        <div class="qa-checklist" id="qaChecklist"></div>
+        <div class="qa-list" id="qaChecklist"></div>
       </section>
     </main>
 
-    <!-- Interactive Copy Compliance Sandbox -->
-    <section class="sandbox-section" id="sandboxSection" aria-label="Interactive Copy Compliance Sandbox">
-      <div class="sandbox-header">
-        <div class="brand-wrapper">
-          <div class="brand-icon-box" style="width: 36px; height: 36px;">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="4 17 10 11 4 5"></polyline>
-              <line x1="12" y1="19" x2="20" y2="19"></line>
-            </svg>
+    <!-- Minimal Live Check Sandbox -->
+    <section class="surface band-section" id="sandboxSection" aria-label="Live Compliance Check">
+      <div class="band-head">
+        <span class="surface-title">Compliance Check</span>
+        <div class="band-controls">
+          <select id="sandboxProductSelect" class="minimal-select" aria-label="Target product"></select>
+          <div class="preset-group">
+            <button type="button" class="micro-btn" id="presetPassBtn">Sample</button>
+            <button type="button" class="micro-btn" id="presetBannedBtn">Banned</button>
+            <button type="button" class="micro-btn" id="presetTrademarkBtn">Trademark</button>
+            <button type="button" class="micro-btn" id="presetMaterialBtn">Fake Spec</button>
+            <button type="button" class="micro-btn" id="presetClearBtn">Clear</button>
           </div>
-          <div>
-            <h3 style="font-family: var(--font-display); font-size: 1.15rem;">Live Compliance Sandbox</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted);">Validate custom copy in real time against brand rules, banned phrases, trademarks, materials, and product facts</p>
-          </div>
-        </div>
-        <div class="sandbox-controls">
-          <label for="sandboxProductSelect" class="sandbox-select-label">Validate against:</label>
-          <select id="sandboxProductSelect" class="sandbox-select"></select>
         </div>
       </div>
 
-      <!-- Quick-Test Clickable Buttons -->
-      <div class="sandbox-presets">
-        <button type="button" class="btn btn-secondary btn-sm" id="presetPassBtn">✓ Load Compliant Sample</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="presetBannedBtn">⚠ Test Banned Hype ("100% guaranteed")</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="presetTrademarkBtn">⚠ Test Trademark ("Gucci")</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="presetMaterialBtn">⚠ Test Unverified Material &amp; Price</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="presetClearBtn">Clear</button>
-      </div>
-
-      <div class="sandbox-input-area">
-        <div class="textarea-wrap">
-          <textarea id="sandboxInput" placeholder="Type custom copy or click a quick-test button above..."></textarea>
-        </div>
-        <div class="sandbox-results" id="sandboxResults">
-          <div style="font-size: 0.85rem; color: var(--text-dim);">Live results will appear as you type or click a preset...</div>
+      <div class="sandbox-grid">
+        <textarea id="sandboxInput" placeholder="Paste or type product copy to check compliance..."></textarea>
+        <div class="sandbox-output" id="sandboxResults">
+          <span class="muted-empty">Waiting for input.</span>
         </div>
       </div>
     </section>
 
-    <!-- Extensible Storefront, SEO & Runtime Plugins Hub -->
-    <section class="plugins-section" id="pluginsSection" aria-label="Plugins & Storefront Integrations">
-      <div class="sandbox-header" style="margin-bottom:0;">
-        <div class="brand-wrapper">
-          <div class="brand-icon-box" style="width: 36px; height: 36px;">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 2v6M6 8h12M8 8v5a4 4 0 0 0 8 0V8M12 17v5"></path>
-            </svg>
-          </div>
-          <div>
-            <h3 style="font-family: var(--font-display); font-size: 1.15rem;">Connected Plugins &amp; Storefront Integrations</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted);">Enable, configure, and execute Shopify export, Schema.org JSON-LD, readability scoring, local Ollama runtime, and compliance webhooks</p>
-          </div>
-        </div>
-        <button type="button" class="btn btn-secondary btn-sm" id="btnExportShopifyAll">Export Full Shopify CSV</button>
+    <!-- Modular Plugins Strip -->
+    <section class="surface band-section" id="pluginsSection" aria-label="Plugins">
+      <div class="band-head">
+        <span class="surface-title">Plugins</span>
+        <button type="button" class="micro-action" id="btnExportShopifyAll">Export Shopify CSV</button>
       </div>
 
       <div class="plugins-grid" id="pluginsGrid"></div>
 
-      <div class="plugin-output-box" id="pluginOutputBox" style="display:none;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <strong id="pluginOutputTitle" style="font-size:0.9rem;">Plugin Result</strong>
-          <div class="btn-inline-group">
-            <button type="button" class="copy-btn" id="btnCopyPluginOutput">Copy Output</button>
-            <button type="button" class="copy-btn" id="btnDownloadPluginOutput" style="display:none;">Download File</button>
+      <div class="plugin-drawer" id="pluginOutputBox" style="display:none;">
+        <div class="plugin-drawer-head">
+          <span id="pluginOutputTitle" class="block-label">Output</span>
+          <div class="block-actions">
+            <button type="button" class="micro-btn" id="btnCopyPluginOutput">Copy</button>
+            <button type="button" class="micro-btn" id="btnDownloadPluginOutput" style="display:none;">Download</button>
           </div>
         </div>
         <div id="pluginOutputContent"></div>
@@ -437,185 +304,175 @@
 
   <!-- Brand Rules Modal -->
   <div class="modal-overlay" id="brandRulesModal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>Brand Compliance Rules — Aurelia Atelier</h3>
-        <button type="button" class="close-modal-btn" id="closeModalBtn" aria-label="Close modal">&times;</button>
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3>Aurelia Atelier Rules</h3>
+        <button type="button" class="close-btn" id="closeModalBtn" aria-label="Close">&times;</button>
       </div>
 
-      <div class="rule-group">
-        <h4>Brand Identity</h4>
-        <p style="font-size: 0.9rem; color: var(--text-main); margin-bottom: 6px;"><strong>Brand:</strong> Aurelia Atelier (Aurelia Commerce AI)</p>
-        <p style="font-size: 0.9rem; color: var(--text-muted);"><strong>Tone:</strong> warm, confident, simple language, no hype</p>
-      </div>
-
-      <div class="rule-group">
-        <h4>Content Limits</h4>
-        <div class="pill-container">
-          <span class="pill">Description: 40-90 words</span>
-          <span class="pill">Caption max: 220 characters</span>
-          <span class="pill">Max hashtags: 5</span>
-          <span class="pill">Max exclamation marks: 1</span>
+      <div class="modal-section">
+        <span class="spec-key">Tone &amp; Limits</span>
+        <div class="tag-group">
+          <span class="tag-static">Warm · Minimal · No hype</span>
+          <span class="tag-static">40–90 words</span>
+          <span class="tag-static">Captions ≤ 220 chars</span>
+          <span class="tag-static">≤ 5 hashtags</span>
+          <span class="tag-static">≤ 1 exclamation</span>
         </div>
       </div>
 
-      <div class="rule-group">
-        <h4>Strictly Banned Phrases</h4>
-        <div class="pill-container" id="bannedPhrasesContainer"></div>
+      <div class="modal-section">
+        <span class="spec-key">Banned Phrases</span>
+        <div class="tag-group" id="bannedPhrasesContainer"></div>
       </div>
 
-      <div class="rule-group">
-        <h4>Trademark Watchlist</h4>
-        <div class="pill-container" id="trademarkContainer"></div>
+      <div class="modal-section">
+        <span class="spec-key">Trademark Watchlist</span>
+        <div class="tag-group" id="trademarkContainer"></div>
       </div>
 
-      <div class="rule-group">
-        <h4>Allowed Materials Vocabulary</h4>
-        <div class="pill-container" id="materialsContainer"></div>
+      <div class="modal-section">
+        <span class="spec-key">Approved Materials</span>
+        <div class="tag-group" id="materialsContainer"></div>
       </div>
     </div>
   </div>
 
   <!-- Add Product Modal -->
   <div class="modal-overlay" id="addProductModal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>Add Product &amp; Run AI QA</h3>
-        <button type="button" class="close-modal-btn" id="closeAddModalBtn" aria-label="Close modal">&times;</button>
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3>New Catalog Item</h3>
+        <button type="button" class="close-btn" id="closeAddModalBtn" aria-label="Close">&times;</button>
       </div>
-      <form id="addProductForm" class="product-form">
-        <div class="form-row">
-          <div class="form-field">
-            <label for="newProdName">Product Name *</label>
-            <input id="newProdName" type="text" required placeholder="e.g. Cashmere Ribbed Beanie" />
+      <form id="addProductForm" class="minimal-form">
+        <div class="form-split">
+          <div class="field">
+            <label for="newProdName">Name</label>
+            <input id="newProdName" type="text" required placeholder="Cashmere Ribbed Beanie" />
           </div>
-          <div class="form-field">
-            <label for="newProdCategory">Category *</label>
-            <input id="newProdCategory" type="text" required value="accessory" placeholder="e.g. accessory" />
+          <div class="field">
+            <label for="newProdCategory">Category</label>
+            <input id="newProdCategory" type="text" required value="accessory" />
           </div>
         </div>
-        <div class="form-row">
-          <div class="form-field">
-            <label for="newProdPrice">Price (USD) *</label>
+        <div class="form-split">
+          <div class="field">
+            <label for="newProdPrice">Price (USD)</label>
             <input id="newProdPrice" type="number" min="1" step="1" required value="65" />
           </div>
-          <div class="form-field">
-            <label for="newProdColors">Colors (comma-separated)</label>
-            <input id="newProdColors" type="text" value="oatmeal, charcoal" placeholder="oatmeal, charcoal" />
+          <div class="field">
+            <label for="newProdColors">Colors</label>
+            <input id="newProdColors" type="text" value="oatmeal, charcoal" />
           </div>
         </div>
-        <div class="form-field">
-          <label for="newProdMaterials">Approved Materials (comma-separated) *</label>
-          <input id="newProdMaterials" type="text" required value="cashmere" placeholder="cashmere, cotton lining" />
+        <div class="field">
+          <label for="newProdMaterials">Materials</label>
+          <input id="newProdMaterials" type="text" required value="cashmere" />
         </div>
-        <div class="form-field">
-          <label for="newProdFeatures">Features &amp; Specs (comma-separated)</label>
-          <input id="newProdFeatures" type="text" value="folded cuff, breathable knit" placeholder="folded cuff, breathable knit" />
+        <div class="field">
+          <label for="newProdFeatures">Details</label>
+          <input id="newProdFeatures" type="text" value="folded cuff, breathable knit" />
         </div>
-        <div class="form-actions">
-          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
-            Generate Content &amp; Run 8-Point QA
-          </button>
-        </div>
+        <button type="submit" class="btn-solid form-submit">Create &amp; Verify</button>
       </form>
     </div>
   </div>
 
-  <!-- Image Preview Lightbox Modal -->
+  <!-- Studio Visual Modal -->
   <div class="modal-overlay" id="imagePreviewModal">
-    <div class="modal-content" style="max-width: 720px;">
-      <div class="modal-header">
-        <h3 id="imagePreviewTitle">Studio Photograph Preview</h3>
-        <button type="button" class="close-modal-btn" id="closeImageModalBtn" aria-label="Close preview">&times;</button>
+    <div class="modal-dialog modal-wide">
+      <div class="modal-head">
+        <h3 id="imagePreviewTitle">Visual Preview</h3>
+        <button type="button" class="close-btn" id="closeImageModalBtn" aria-label="Close">&times;</button>
       </div>
-      <div style="display:flex; flex-direction:column; gap:14px;">
-        <img id="lightboxImg" src="images/tote-001.jpg" alt="Studio preview" style="width:100%; max-height:460px; object-fit:contain; border-radius:var(--radius-md); background:rgba(0,0,0,0.35);" />
-        <p id="lightboxPrompt" class="prompt-text" style="margin:0;"></p>
+      <div class="lightbox-body">
+        <img id="lightboxImg" src="images/tote-001.jpg" alt="Product visual" />
+        <p id="lightboxPrompt" class="prompt-copy"></p>
       </div>
     </div>
   </div>
 
-  <!-- Customer AI Assistant Modal (Triggered via Ctrl+I or Header Button) -->
+  <!-- Spotlight Ctrl+I Assistant -->
   <div class="modal-overlay" id="aiAssistantModal">
-    <div class="modal-content" style="max-width: 680px;">
-      <div class="modal-header">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <h3>Aurelia Customer AI Assistant</h3>
-          <span class="brand-badge">Ctrl + I</span>
+    <div class="modal-dialog modal-spotlight">
+      <div class="modal-head">
+        <div class="spotlight-title">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M12 3v3M12 18v3M3 12h3M18 12h3M6.3 6.3l2.1 2.1M15.6 15.6l2.1 2.1M17.7 6.3l-2.1 2.1M8.4 15.6l-2.1 2.1"/>
+            <circle cx="12" cy="12" r="2.2"/>
+          </svg>
+          <h3>Assistant</h3>
+          <kbd class="kbd-chip">Ctrl+I</kbd>
         </div>
-        <button type="button" class="close-modal-btn" id="closeAiModalBtn" aria-label="Close AI assistant">&times;</button>
+        <button type="button" class="close-btn" id="closeAiModalBtn" aria-label="Close">&times;</button>
       </div>
 
-      <div class="ai-mode-tabs">
-        <button type="button" class="tab-btn active" id="aiTabEnquiry">Customer Enquiry Helper</button>
-        <button type="button" class="tab-btn" id="aiTabDraft">AI Copy &amp; Description Generator</button>
+      <div class="segmented-tabs">
+        <button type="button" class="tab-btn active" id="aiTabEnquiry">Enquiry</button>
+        <button type="button" class="tab-btn" id="aiTabDraft">Draft Copy</button>
       </div>
 
-      <div class="ai-quick-prompts">
-        <button type="button" class="btn btn-secondary btn-sm ai-chip-btn" data-ai-prompt="Does the Marlowe Leather Tote fit a 13-inch laptop?">Does tote fit 13-inch laptop?</button>
-        <button type="button" class="btn btn-secondary btn-sm ai-chip-btn" data-ai-prompt="Which products are made with silk or suede?">Find silk or suede items</button>
-        <button type="button" class="btn btn-secondary btn-sm ai-chip-btn" data-ai-prompt="Show me products under $100">Items under $100</button>
-        <button type="button" class="btn btn-secondary btn-sm ai-chip-btn" data-ai-prompt="Write a warm compliant description using verified product facts">Draft compliant copy</button>
+      <div class="chip-bar">
+        <button type="button" class="micro-btn ai-chip-btn" data-ai-prompt="Does the Marlowe Leather Tote fit a 13-inch laptop?">Laptop fit</button>
+        <button type="button" class="micro-btn ai-chip-btn" data-ai-prompt="Which products are made with silk or suede?">Silk &amp; suede</button>
+        <button type="button" class="micro-btn ai-chip-btn" data-ai-prompt="Show me products under $100">Under $100</button>
+        <button type="button" class="micro-btn ai-chip-btn" data-ai-prompt="Write a warm compliant description using verified product facts">Draft copy</button>
       </div>
 
-      <form id="aiAssistForm" class="ai-assist-form">
-        <textarea id="aiAssistInput" rows="3" placeholder="Press Ctrl+I anytime to open AI — ask a customer enquiry, search materials, or request compliant copy..."></textarea>
-        <div class="ai-assist-actions">
-          <button type="submit" class="btn btn-ai" id="aiAssistSubmitBtn">Ask Aurelia AI</button>
-          <button type="button" class="btn btn-secondary btn-sm" id="aiSendToSandboxBtn" style="display:none;">Send Result to Sandbox</button>
+      <form id="aiAssistForm" class="spotlight-form">
+        <textarea id="aiAssistInput" rows="2" placeholder="Ask about specs, materials, pricing, or draft copy..."></textarea>
+        <div class="spotlight-actions">
+          <button type="submit" class="btn-solid" id="aiAssistSubmitBtn">Run</button>
+          <button type="button" class="micro-btn" id="aiSendToSandboxBtn" style="display:none;">Send to Check</button>
         </div>
       </form>
 
-      <div class="ai-assist-output" id="aiAssistOutput">
-        <div style="font-size: 0.85rem; color: var(--text-dim);">Ask a question or pick a quick prompt above.</div>
+      <div class="spotlight-result" id="aiAssistOutput">
+        <span class="muted-empty">Select a prompt or type a question.</span>
       </div>
     </div>
   </div>
 
-  <!-- Floating Customer Enquiry Support Bot -->
+  <!-- Minimal Floating Concierge Drawer -->
   <div class="bot-widget" id="botWidget">
     <div class="bot-panel" id="botPanel" aria-hidden="true">
-      <div class="bot-header">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span class="status-dot" style="background:var(--success);"></span>
-          <div>
-            <div style="font-weight:700; font-size:0.9rem;">Aurelia Concierge Bot</div>
-            <div style="font-size:0.72rem; color:var(--text-muted);">Instant customer enquiry assistant</div>
-          </div>
+      <div class="bot-head">
+        <div class="bot-title-row">
+          <span class="status-dot"></span>
+          <span>Concierge</span>
         </div>
-        <button type="button" class="close-modal-btn" id="botCloseBtn" aria-label="Close bot">&times;</button>
+        <button type="button" class="close-btn" id="botCloseBtn" aria-label="Close">&times;</button>
       </div>
 
       <div class="bot-messages" id="botMessages">
-        <div class="bot-msg assistant">
-          Hi! I'm the <strong>Aurelia Concierge Bot</strong>. Ask me about product materials (leather, silk, suede), laptop fit, heel height, sizing, colors, or pricing — or press <strong>Ctrl+I</strong> anytime for the AI Assistant.
-        </div>
+        <div class="bot-msg assistant">Ask about materials, dimensions, colors, or pricing.</div>
       </div>
 
       <div class="bot-quick-row">
-        <button type="button" class="pill pill-btn bot-quick-btn" data-bot-q="Does the tote fit a 13-inch laptop?">13-inch laptop fit?</button>
-        <button type="button" class="pill pill-btn bot-quick-btn" data-bot-q="Show items under $100">Under $100</button>
-        <button type="button" class="pill pill-btn bot-quick-btn" data-bot-q="Which items use silk or suede?">Silk / Suede</button>
-        <button type="button" class="pill pill-btn bot-quick-btn" data-bot-q="What is your quality & return policy?">Quality &amp; Returns</button>
+        <button type="button" class="micro-btn bot-quick-btn" data-bot-q="Does the tote fit a 13-inch laptop?">Laptop fit</button>
+        <button type="button" class="micro-btn bot-quick-btn" data-bot-q="Show items under $100">Under $100</button>
+        <button type="button" class="micro-btn bot-quick-btn" data-bot-q="Which items use silk or suede?">Silk / suede</button>
+        <button type="button" class="micro-btn bot-quick-btn" data-bot-q="What is your quality & return policy?">Returns</button>
       </div>
 
       <form id="botForm" class="bot-input-row">
-        <input type="text" id="botInput" placeholder="Ask a customer enquiry..." autocomplete="off" required />
-        <button type="submit" class="btn btn-primary btn-sm">Send</button>
+        <input type="text" id="botInput" placeholder="Ask a question..." autocomplete="off" required />
+        <button type="submit" class="btn-solid btn-compact">Send</button>
       </form>
     </div>
 
-    <button type="button" class="bot-fab" id="botToggleBtn" title="Open Customer Enquiry Bot">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+    <button type="button" class="bot-fab" id="botToggleBtn" title="Concierge">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8A2.5 2.5 0 0 1 17.5 17H9l-4.5 3v-3H6.5"/>
+        <circle cx="9.5" cy="10.5" r="0.8" fill="currentColor" stroke="none"/>
+        <circle cx="14.5" cy="10.5" r="0.8" fill="currentColor" stroke="none"/>
       </svg>
-      <span>Customer Bot</span>
+      <span>Concierge</span>
     </button>
   </div>
 
-  <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
-
   <script src="app.js"></script>
 </body>
 </html>
